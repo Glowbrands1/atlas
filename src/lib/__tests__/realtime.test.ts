@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { OWNER_NAME } from "@/lib/owner";
 import {
   pctile,
   postSessionMetrics,
@@ -259,7 +260,8 @@ describe("voiceRecap", () => {
     voiceSessionStart("el");
     voiceTurn("user", "are you there");
     voiceTurn("assistant", "I am");
-    expect(voiceRecap()).toBe("Owner: are you there\nYou: I am");
+    expect(voiceRecap()).toBe(`${OWNER_NAME}: are you there
+You: I am`);
   });
 
   it("keeps the NEWEST turns when it has to choose", () => {

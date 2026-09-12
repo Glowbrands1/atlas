@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
+import { OWNER_POSSESSIVE } from "@/lib/owner";
 
 /**
  * a.74 - first tests for the retrieval layer.
@@ -130,7 +131,7 @@ describe("renderStableContext", () => {
       projects: [{ name: "Acme", status: "active", summary: "records" }],
       scheduledPrompts: [{ name: "Morning brief", cadence: "daily" }],
     });
-    expect(out).toContain("## Owner's preferences");
+    expect(out).toContain(`## ${OWNER_POSSESSIVE} preferences`);
     expect(out).toContain("- [food] coffee: black");
     expect(out).toContain("## Active projects");
     expect(out).toContain("- Acme (active): records");
@@ -258,7 +259,7 @@ describe("renderContext", () => {
       preferences: [{ category: "a", key: "k", value: "v" }],
       relevantMemories: [{ content: "m", category: "c", importance: 1 }],
     });
-    expect(out.indexOf("Owner's preferences")).toBeLessThan(
+    expect(out.indexOf(`${OWNER_POSSESSIVE} preferences`)).toBeLessThan(
       out.indexOf("Relevant memories")
     );
   });

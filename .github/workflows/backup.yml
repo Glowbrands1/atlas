@@ -1,0 +1,52 @@
+# Nightly database backup — the one failure with no other recovery path.
+#
+# Everything else ATLAS does can be rebuilt from the repo; the Neon database
+# (memories, conversations, calendar, council turns) cannot. This runs the
+# HTTP backup (scripts/backup-http.mjs — pure JS over Neon's HTTPS endpoint,
+# needs no pg_dump binary) every night and keeps each dump as an artifact on
+# GitHub, i.e. a DIFFERENT provider than the database (per the backup notes (not included in this copy)).
+#
+# Vercel Hobby's two cron slots are already used (reflect + pulse), which is
+# why this lives in GitHub Actions instead.
+#
+# Requires one repo secret: DATABASE_URL (the Neon connection string).
+# Restore + verify a dump with scripts/restore-rehearsal.mjs against a throwaway
+# Neon branch — see the backup notes (not included in this copy).
+name: backup
+on:
+  schedule:
+    - cron: "0 9 * * *" # 09:00 UTC ~= 3-4am Central, a quiet hour
+  workflow_dispatch: {} # allow a manual run any time from the Actions tab
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Take the backup
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          OUT: dump # write into the workspace so the artifact step finds it (default is $HOME/atlas-backup/dump)
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::error::DATABASE_URL secret is not set — add it in repo Settings → Secrets → Actions."
+            exit 1
+          fi
+          node scripts/backup-http.mjs
+          echo "stamp=$(date -u +%Y%m%d-%H%M)" >> "$GITHUB_OUTPUT"
+        id: dump
+      - name: Show manifest summary
+        run: |
+          node -e "const m=require('./dump/manifest.json');console.log('tables:',Object.keys(m.tables||m.counts||{}).length||'?','| taken:',m.at||m.takenAt||'?')" || true
+      - name: Upload dump artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: atlas-backup-${{ steps.dump.outputs.stamp }}
+          path: dump/
+          retention-days: 30
+          if-no-files-found: error

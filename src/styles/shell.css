@@ -1,0 +1,711 @@
+/* ────────────────────────────────────────────────────────────────────
+   The app shell — chrome only, drawn entirely from tokens.css.
+
+   s07, THE HUB B SHELL. The 15rem sidebar is gone. In its place:
+
+   - a TOP BAR: wordmark on the left, the seven top-level entries as a
+     hairline tab row in the middle, and on the right the search chip, the
+     status chip and the "Ask ATLAS" button;
+   - an ASK ATLAS PANEL: the chat, rendered as a 26rem column on the right
+     of whatever page is open, so ATLAS is present everywhere without owning
+     a page. It is a flex sibling of the main column, not an overlay, so the
+     page shifts over rather than being covered. It toggles without
+     animation on width (rule 6: never animate layout); it fades in.
+   - the PHONE is unchanged in shape: a compact top bar, a bottom tab row,
+     and a menu sheet that lists every route. The keyboard handling (--kb)
+     and the drawer's focus trap are carried across verbatim.
+
+   Depth is layered shadows (--shadow-*) over opaque surfaces. Nothing here
+   is translucent, nothing is blurred, and the only animated properties in
+   this file are transform and opacity.
+   ──────────────────────────────────────────────────────────────────── */
+
+.shell {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  width: 100%;
+  overflow: hidden;
+  background: var(--surface-1);
+  color: var(--ink);
+  /* The faint ice bloom at the top of every page — the one decorative
+     gradient in the shell. Static, so it costs nothing on scroll. */
+  background-image: radial-gradient(56rem 22rem at 70% -8rem, var(--accent-wash), transparent 60%);
+  background-repeat: no-repeat;
+}
+
+/* ── Top bar ─────────────────────────────────────────────────────────── */
+
+.shell-top {
+  flex-shrink: 0;
+  z-index: 40;
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--line-subtle);
+  padding-top: env(safe-area-inset-top);
+}
+
+.shell-top-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  height: 3.5rem;
+  padding: 0 0.875rem;
+}
+@media (min-width: 1024px) {
+  .shell-top-inner {
+    height: 3.75rem;
+    padding: 0 2rem;
+  }
+}
+
+.shell-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-shrink: 0;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+/* The mark: a ring with a dot, and the status dot riding its corner so
+   "online" is never carried by the brand colour alone. */
+.shell-mark {
+  position: relative;
+  height: 1.625rem;
+  width: 1.625rem;
+  flex-shrink: 0;
+  border-radius: 999px;
+  border: 1px solid var(--accent-wash);
+  background: radial-gradient(circle at 50% 35%, var(--accent-wash), transparent 70%);
+}
+.shell-mark::before {
+  content: "";
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: 0.4375rem;
+  height: 0.4375rem;
+  transform: translate(-50%, -50%);
+  border-radius: 999px;
+  background: var(--accent);
+}
+.shell-mark::after {
+  content: "";
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 999px;
+  background: var(--ok);
+  border: 2px solid var(--surface-2);
+}
+.shell-mark[data-live="false"]::after {
+  background: var(--warn);
+}
+.shell-mark[data-live="null"]::after {
+  background: var(--line-strong);
+}
+
+.shell-wordmark {
+  min-width: 0;
+  line-height: 1.15;
+}
+.shell-wordmark b {
+  display: block;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0.28em;
+}
+.shell-wordmark span {
+  display: none;
+  font-size: 0.6rem;
+  color: var(--ink-faint);
+  letter-spacing: 0.02em;
+}
+@media (min-width: 1280px) {
+  .shell-wordmark span {
+    display: block;
+  }
+}
+
+/* The seven top-level entries. Hairline underline marks the current one. */
+.shell-tabsnav {
+  display: none;
+  align-self: stretch;
+  gap: 0.125rem;
+}
+@media (min-width: 1024px) {
+  .shell-tabsnav {
+    display: flex;
+  }
+}
+.shell-tabsnav a {
+  display: flex;
+  align-items: center;
+  padding: 0 0.8125rem;
+  font-size: 0.85rem;
+  color: var(--ink-muted);
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+  margin-bottom: -1px;
+  transition: color var(--dur-hover) var(--ease-out);
+}
+.shell-tabsnav a:hover {
+  color: var(--ink);
+}
+.shell-tabsnav a[data-active="true"] {
+  color: var(--ink);
+  border-bottom-color: var(--accent);
+}
+
+.shell-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.shell-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.125rem;
+  padding: 0.375rem 0.75rem;
+  border: 1px solid var(--line-subtle);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-muted);
+  font: inherit;
+  font-size: 0.78rem;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    border-color var(--dur-hover) var(--ease-out),
+    color var(--dur-hover) var(--ease-out);
+}
+.shell-chip:hover {
+  border-color: var(--line);
+  color: var(--ink);
+}
+.shell-chip svg {
+  height: 0.875rem;
+  width: 0.875rem;
+  flex-shrink: 0;
+}
+.shell-chip kbd {
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  color: var(--ink-faint);
+}
+.shell-chip .shell-dot {
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 999px;
+  background: var(--ok);
+}
+.shell-chip[data-live="false"] .shell-dot {
+  background: var(--warn);
+}
+.shell-chip[data-live="null"] .shell-dot {
+  background: var(--line-strong);
+}
+.shell-chip-label {
+  display: none;
+}
+@media (min-width: 640px) {
+  .shell-chip-label {
+    display: inline;
+  }
+}
+.shell-chip--status {
+  display: none;
+}
+@media (min-width: 1024px) {
+  .shell-chip--status {
+    display: inline-flex;
+  }
+}
+
+/* Ask ATLAS: the one filled control in the chrome. */
+.shell-ask {
+  display: none;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.125rem;
+  padding: 0.3125rem 0.375rem 0.3125rem 0.875rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color var(--dur-hover) var(--ease-out);
+}
+.shell-ask:hover {
+  background: var(--accent-hover);
+}
+.shell-ask[aria-pressed="true"] {
+  background: var(--surface-4);
+  color: var(--ink);
+}
+.shell-ask-orb {
+  width: 1.375rem;
+  height: 1.375rem;
+  border-radius: 999px;
+  background: var(--accent-contrast);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.shell-ask-orb svg {
+  width: 0.6875rem;
+  height: 0.6875rem;
+  color: var(--accent);
+}
+.shell-ask[aria-pressed="true"] .shell-ask-orb {
+  background: var(--surface-1);
+}
+@media (min-width: 1024px) {
+  .shell-ask {
+    display: inline-flex;
+  }
+}
+/* On the phone the same button is a link to the Chat tab. */
+.shell-ask--phone {
+  display: inline-flex;
+}
+@media (min-width: 1024px) {
+  .shell-ask--phone {
+    display: none;
+  }
+}
+
+.shell-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 2.25rem;
+  width: 2.25rem;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink-muted);
+  cursor: pointer;
+  text-decoration: none;
+  transition:
+    background-color var(--dur-hover) var(--ease-out),
+    color var(--dur-hover) var(--ease-out);
+}
+.shell-icon-btn:hover {
+  background: var(--surface-3);
+  color: var(--ink);
+}
+.shell-icon-btn svg {
+  height: 1.0625rem;
+  width: 1.0625rem;
+}
+.shell-icon-btn--desktop {
+  display: none;
+}
+@media (min-width: 1024px) {
+  .shell-icon-btn--desktop {
+    display: inline-flex;
+  }
+}
+.shell-icon-btn--phone {
+  display: inline-flex;
+}
+@media (min-width: 1024px) {
+  .shell-icon-btn--phone {
+    display: none;
+  }
+}
+
+/* ── Body: the page, and the Ask ATLAS panel beside it ──────────────── */
+
+.shell-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+}
+
+.shell-main {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  overflow: hidden;
+  padding-bottom: calc(3.5rem + env(safe-area-inset-bottom));
+  margin-bottom: var(--kb, 0px);
+}
+@media (min-width: 1024px) {
+  .shell-main {
+    padding-bottom: 0;
+    margin-bottom: 0;
+  }
+}
+html.kb-open .shell-main {
+  padding-bottom: 0;
+}
+html.kb-open .shell-tabs {
+  display: none;
+}
+
+.route-well {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  overflow: hidden;
+}
+.route-well--legacy {
+  color: var(--ink);
+}
+
+.shell-chat {
+  display: none;
+}
+@media (min-width: 1024px) {
+  .shell-chat {
+    display: flex;
+    flex-direction: column;
+    width: 26rem;
+    flex-shrink: 0;
+    min-height: 0;
+    border-left: 1px solid var(--line-subtle);
+    background: var(--surface-2);
+    animation: chat-in var(--dur-modal-in) var(--ease-sheet) both;
+  }
+}
+@keyframes chat-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--slide));
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.shell-chat-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.625rem 0.75rem 0.625rem 1rem;
+  border-bottom: 1px solid var(--line-subtle);
+  flex-shrink: 0;
+}
+.shell-chat-who {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-width: 0;
+}
+.shell-chat-who b {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.24em;
+}
+.shell-chat-who small {
+  display: block;
+  font-size: 0.6875rem;
+  color: var(--ink-faint);
+}
+.shell-chat-actions {
+  display: flex;
+  gap: 0.125rem;
+}
+.shell-chat-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+}
+/* The chat root sizes itself with h-full; as a flex child it must also be
+   allowed to shrink, or a long thread pushes the composer off the bottom. */
+.shell-chat-body > * {
+  flex: 1;
+  min-height: 0;
+}
+
+/* The voice orb is pinned bottom-right of the viewport. When the Ask ATLAS
+   panel is open it would sit on the panel's composer, so it moves left by
+   the panel's width. Positional, not animated. */
+@media (min-width: 1024px) {
+  .shell:has(.shell-chat) .voice-dock {
+    right: calc(26rem + 1.5rem);
+  }
+}
+
+/* ── Phone: menu sheet (nav) ─────────────────────────────────────────── */
+
+.shell-nav {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0.25rem 0.625rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.shell-link {
+  display: flex;
+  align-items: center;
+  gap: 0.6875rem;
+  min-height: 2.375rem;
+  padding: 0 0.625rem;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  font: inherit;
+  font-size: 0.875rem;
+  color: var(--ink-muted);
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-hover) var(--ease-out),
+    color var(--dur-hover) var(--ease-out);
+}
+.shell-link:hover {
+  background: var(--surface-3);
+  color: var(--ink);
+}
+.shell-link[aria-current="page"],
+.shell-link[data-active="true"] {
+  background: var(--accent-wash);
+  color: var(--accent-ink);
+}
+.shell-link svg {
+  height: 1.0625rem;
+  width: 1.0625rem;
+  flex-shrink: 0;
+}
+.shell-link span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.shell-link kbd {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  color: var(--ink-faint);
+}
+
+.shell-sub {
+  display: flex;
+  flex-direction: column;
+  gap: 0.0625rem;
+  margin: 0.0625rem 0 0.1875rem;
+}
+.shell-sub .shell-link {
+  min-height: 2rem;
+  padding-left: 2.3125rem;
+  font-size: 0.8125rem;
+  color: var(--ink-faint);
+}
+.shell-sub .shell-link:hover {
+  color: var(--ink);
+}
+.shell-sub .shell-link[aria-current="page"] {
+  background: transparent;
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+
+.shell-foot {
+  border-top: 1px solid var(--line-subtle);
+  padding: 0.75rem 0.625rem calc(0.75rem + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.shell-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0 0.25rem;
+  font-size: 0.6875rem;
+  color: var(--ink-faint);
+}
+
+/* The theme/contrast dials (phone sheet and Settings → Appearance). */
+.seg {
+  display: flex;
+  align-items: center;
+  gap: 0.125rem;
+  padding: 0.1875rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface-3);
+  border: 1px solid var(--line-subtle);
+}
+.seg button {
+  flex: 1;
+  min-height: 1.75rem;
+  padding: 0 0.5rem;
+  border: 0;
+  border-radius: calc(var(--radius-sm) - 2px);
+  background: transparent;
+  color: var(--ink-muted);
+  font: inherit;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-hover) var(--ease-out),
+    color var(--dur-hover) var(--ease-out);
+}
+.seg button:hover {
+  color: var(--ink);
+}
+.seg button[aria-pressed="true"] {
+  background: var(--surface-1);
+  color: var(--ink);
+  box-shadow: var(--shadow-sm);
+}
+.seg-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.seg-row > .seg {
+  flex: 1;
+  min-width: 0;
+}
+.seg-label {
+  font-size: 0.6875rem;
+  color: var(--ink-faint);
+  width: 3.5rem;
+  flex-shrink: 0;
+}
+.shell-dials {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+.shell-dials--compact .seg button {
+  font-size: 0.625rem;
+  padding: 0 0.375rem;
+}
+
+.shell-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: oklch(0% 0 0 / 0.5);
+  border: 0;
+  padding: 0;
+  cursor: default;
+  animation: scrim-in var(--dur-modal-in) var(--ease-out) both;
+}
+@keyframes scrim-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.shell-drawer {
+  position: fixed;
+  inset: 0 0 0 auto;
+  z-index: 51;
+  display: flex;
+  width: 17rem;
+  max-width: 85vw;
+  flex-direction: column;
+  background: var(--surface-2);
+  border-left: 1px solid var(--line);
+  box-shadow: var(--shadow-lg);
+  padding-top: env(safe-area-inset-top);
+  animation: drawer-in var(--dur-modal-in) var(--ease-sheet) both;
+}
+@keyframes drawer-in {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+@media (min-width: 1024px) {
+  .shell-scrim,
+  .shell-drawer {
+    display: none;
+  }
+}
+
+.shell-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 0.75rem 0.5rem 1rem;
+}
+
+/* ── Phone: bottom tabs ──────────────────────────────────────────────── */
+
+.shell-tabs {
+  position: fixed;
+  inset: auto 0 0 0;
+  z-index: 40;
+  display: flex;
+  align-items: stretch;
+  background: var(--surface-2);
+  border-top: 1px solid var(--line-subtle);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+@media (min-width: 1024px) {
+  .shell-tabs {
+    display: none;
+  }
+}
+
+.shell-tab {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.1875rem;
+  padding: 0.5rem 0.25rem;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 0.625rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--ink-faint);
+  text-decoration: none;
+  cursor: pointer;
+  transition: color var(--dur-hover) var(--ease-out);
+}
+.shell-tab svg {
+  height: 1.25rem;
+  width: 1.25rem;
+}
+.shell-tab[data-active="true"] {
+  color: var(--accent-ink);
+}
+.shell-tab span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -1,0 +1,350 @@
+/* ────────────────────────────────────────────────────────────────────
+   The voice chrome — the orb, its ring, and the dock that carries them.
+
+   Moved out of app/globals.css (the a.80 Ember sheet) and rebuilt on the
+   token layer. Class names are unchanged: components/voice.tsx applies
+   them and this was a restyle, not a rename.
+
+   FOUR THINGS THE OLD SHEET DID THAT ARE NOT REPRODUCED HERE.
+
+   1. The dock orb transitioned `height` and `width` between its idle and
+      active sizes. That lays out the subtree on every frame of a 200ms
+      transition, twice per call. The size difference is now one
+      `transform: scale()` on the BUTTON, which composites. It is on the
+      button rather than on the orb and ring separately because the ring's
+      transform is written as an inline style by the audio callback (see
+      below) and an inline style beats any rule this file could write.
+
+   2. @keyframes orbThink animated `filter: brightness() saturate()`.
+      Filters are re-evaluated per frame and cannot be composited off the
+      main thread, and this app's rule is that a keyframe touches transform
+      and opacity or it does not exist. "Thinking" is now the only state
+      that changes OPACITY — it dims as it contracts — so the three states
+      are still told apart by rhythm alone, without colour.
+
+   3. --level. The audio callback wrote a custom property on the BUTTON at
+      frame rate and .voice-ring, a child, scaled from it. A custom
+      property inherits, so each write invalidated style for the whole
+      subtree dozens of times a second during a live call. The callback now
+      writes .voice-ring's transform directly on .voice-ring. There is no
+      --level in this file and there must not be one: that is rule 5.
+
+   4. Ember. The orb was #ff5a1f hardcoded eight ways. It is --accent now,
+      so it is the same object in both themes instead of an orange sphere
+      sitting on a white page.
+
+   DURATIONS. The ambient loops are 1–6 seconds, which is far above the
+   300ms ceiling — and correctly so: the ceiling governs a UI transition,
+   a thing a user triggered and is waiting on, not an ambient loop nobody
+   is waiting for. They are still not literals. Each is an integer multiple
+   of --dur-enter, declared once on .voice-orb, so the motion scale remains
+   the single source and a literal `4.5s` never appears in a stylesheet.
+   ──────────────────────────────────────────────────────────────────── */
+
+/* ── The orb ─────────────────────────────────────────────────────── */
+
+.voice-orb {
+  /* The four ambient loops, as multiples of the one motion token. The
+     products are 4500 / 1620 / 1080 / 5940ms — the a.80 values to within a
+     frame, but now derived rather than chosen a second time. Declared here
+     and consumed here; nothing below this element reads them. */
+  --orb-loop-listen: calc(var(--dur-enter) * 25);
+  --orb-loop-think: calc(var(--dur-enter) * 9);
+  --orb-loop-speak: calc(var(--dur-enter) * 6);
+  --orb-loop-idle: calc(var(--dur-enter) * 33);
+
+  position: relative;
+  height: 9.5rem;
+  width: 9.5rem;
+  border-radius: 999px;
+  /* A sphere, not a disc: a dimple grid over a lit gradient. Two stacked
+     gradients, no filters and no images — the same construction as a.80,
+     drawn from --accent instead of from ember hex. The highlight and the
+     terminator are relative colours of the accent, so a restyle moves the
+     whole sphere and never leaves a stray orange edge behind. */
+  background:
+    radial-gradient(circle, oklch(0% 0 0 / 0.28) 1px, transparent 1.6px) 0 0 /
+      9px 9px,
+    radial-gradient(
+      circle at 32% 27%,
+      oklch(from var(--accent) calc(l + 0.3) calc(c * 0.6) h) 0%,
+      var(--accent) 34%,
+      var(--accent-hover) 68%,
+      oklch(from var(--accent-hover) calc(l - 0.2) c h) 100%
+    );
+  /* Depth is a glow plus an inset terminator — layered shadows, which
+     composite. The glow uses --accent-wash so it reads as light coming off
+     the object in both themes. */
+  box-shadow:
+    0 0 3.75rem var(--accent-wash),
+    inset -14px -18px 2.5rem oklch(0% 0 0 / 0.45);
+}
+
+/* The three states. Rhythm carries the meaning: listening breathes
+   shallow and slow, thinking contracts hard and dims, speaking pushes
+   out fast. No state is told by colour alone, and the status line beside
+   the orb says the same thing in words. */
+.orb-listening {
+  animation: orbBreathe var(--orb-loop-listen) var(--ease-in-out) infinite;
+}
+.orb-thinking {
+  animation: orbThink var(--orb-loop-think) var(--ease-in-out) infinite;
+}
+.orb-speaking {
+  animation: orbSpeak var(--orb-loop-speak) var(--ease-in-out) infinite;
+  box-shadow:
+    0 0 6.25rem var(--accent-wash),
+    inset -14px -18px 2.5rem oklch(0% 0 0 / 0.45);
+}
+
+@keyframes orbBreathe {
+  0%,
+  100% {
+    transform: scale(0.97);
+  }
+  50% {
+    transform: scale(1.03);
+  }
+}
+
+/* Was transform + filter: brightness()/saturate(). Opacity replaces the
+   brightness pulse: it is the same "dimming while it works" reading, and
+   it is a compositor property. */
+@keyframes orbThink {
+  0%,
+  100% {
+    transform: scale(0.94);
+    opacity: 0.78;
+  }
+  50% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes orbSpeak {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.07);
+  }
+}
+
+/* ── The level ring ──────────────────────────────────────────────── */
+
+/* Deliberately translucent: it is a halo around the orb, not a surface,
+   and an opaque ring would be a second disc. Rule 2 governs panels.
+
+   HAZARD: the transform below is the RESTING value only. While a call is
+   live, voice.tsx writes this element's transform as an inline style from
+   the audio callback (scale(1.06 + level * 2.2)), which beats this rule.
+   Do not add a var() here expecting it to drive the scale — the whole
+   reason this element exists in this form is that it used to. */
+.voice-ring {
+  position: absolute;
+  height: 9.5rem;
+  width: 9.5rem;
+  border-radius: 999px;
+  background: var(--accent-wash);
+  transform: scale(1.06);
+  opacity: 0;
+  transition:
+    transform var(--dur-hover) var(--ease-out),
+    opacity var(--dur-enter) var(--ease-out);
+}
+.voice-ring-on {
+  opacity: 1;
+}
+
+/* ── The dock: the corner orb, on every tab ──────────────────────── */
+
+.voice-dock .voice-orb {
+  height: 4rem;
+  width: 4rem;
+  box-shadow:
+    0 0 2rem var(--accent-wash),
+    inset -6px -8px 1.125rem oklch(0% 0 0 / 0.5);
+  transition: opacity var(--dur-enter) var(--ease-out);
+}
+.voice-dock .voice-ring {
+  height: 4rem;
+  width: 4rem;
+}
+
+/* The idle/active size difference, as a transform on the button. 0.8125
+   is 3.25rem / 4rem — the a.80 idle size, expressed as a ratio. The
+   origin is the corner the dock is pinned to, so the orb shrinks toward
+   it instead of drifting away from it. */
+.voice-orb-btn {
+  position: relative;
+  transform-origin: bottom right;
+  transition: transform var(--dur-enter) var(--ease-out);
+}
+.voice-dock.dock-idle .voice-orb-btn {
+  transform: scale(0.8125);
+}
+
+.voice-dock.dock-idle .voice-orb {
+  opacity: 0.9;
+  box-shadow:
+    0 0 1.125rem var(--accent-wash),
+    inset -6px -8px 1.125rem oklch(0% 0 0 / 0.5);
+  animation: orbBreathe var(--orb-loop-idle) var(--ease-in-out) infinite;
+}
+.voice-dock.dock-idle .voice-orb-btn:hover .voice-orb,
+.voice-dock.dock-idle .voice-orb-btn:focus-visible .voice-orb {
+  opacity: 1;
+}
+
+/* ── The dock controls ───────────────────────────────────────────── */
+
+.voice-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  animation: voice-controls-in var(--dur-enter) var(--ease-out) both;
+}
+
+@keyframes voice-controls-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--lift)) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Both pills. Opaque, because they float over whatever route is behind
+   the dock and a translucent chip there is unreadable over half the app. */
+.voice-pill,
+.voice-note {
+  max-width: 13rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--line-subtle);
+  border-radius: 999px;
+  background-color: var(--surface-2);
+  color: var(--ink-muted);
+  font-size: 0.6875rem;
+  letter-spacing: 0.02em;
+  box-shadow: var(--shadow-sm);
+}
+
+.voice-pill {
+  color: var(--ink);
+}
+
+/* The two alarming bands. --warn-wash and --danger-wash are translucent by
+   construction, so they are LAYERED over an opaque ground rather than used
+   as the background: the tint is the token, the opacity is not negotiable. */
+.voice-pill[data-band="low"] {
+  background-image: linear-gradient(var(--warn-wash), var(--warn-wash));
+  border-color: var(--warn-ink);
+  /* --warn as text measures 2.53:1 on --surface-2 in the light theme. The
+     pill is 11px, which is exactly where that is least survivable. */
+  color: var(--warn-ink);
+}
+.voice-pill[data-band="critical"],
+.voice-pill[data-band="empty"] {
+  background-image: linear-gradient(var(--danger-wash), var(--danger-wash));
+  border-color: var(--danger-ink);
+  color: var(--danger-ink);
+}
+
+/* The engine note is a diagnostic aside, not a state — quieter than the
+   pill it sits beside, and never the same colour as a warning. */
+.voice-note {
+  color: var(--ink-faint);
+}
+
+/* ── The two dock buttons ────────────────────────────────────────── */
+
+/* .shell-icon-btn in spirit, with the one difference the dock forces: it
+   floats over content, so it needs a real ground and a hairline where the
+   sidebar's button could be transparent. */
+.voice-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 2.75rem;
+  width: 2.75rem;
+  flex-shrink: 0;
+  border: 1px solid var(--line-subtle);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--ink-muted);
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition:
+    background-color var(--dur-hover) var(--ease-out),
+    color var(--dur-hover) var(--ease-out);
+}
+.voice-btn:hover {
+  background: var(--surface-4);
+  color: var(--ink);
+}
+.voice-btn[aria-pressed="true"] {
+  background: var(--surface-5);
+  color: var(--ink);
+}
+/* Restated rather than inherited. The token sheet's focus ring is written
+   with :where(), so it carries no specificity and the box-shadow above
+   would silently erase it on the two controls a keyboard user needs most. */
+.voice-btn:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 2px var(--surface-1),
+    0 0 0 4px var(--accent);
+}
+.voice-btn svg {
+  height: 1rem;
+  width: 1rem;
+}
+.voice-btn-end svg {
+  height: 0.875rem;
+  width: 0.875rem;
+}
+
+/* ── Reduced motion ──────────────────────────────────────────────── */
+
+/* a.54, preserved. The orb's ANIMATION is how the voice screen says
+   listening vs thinking vs speaking. Switching it off for the setting
+   cannot mean switching the STATE off too, so ring thickness stands in for
+   rhythm: three widths, told apart without movement and without colour.
+   (The status line beside the orb is role="status" + aria-live, so the
+   state is readable three ways, not one.) */
+@media (prefers-reduced-motion: reduce) {
+  .voice-orb,
+  .voice-ring,
+  .orb-listening,
+  .orb-thinking,
+  .orb-speaking {
+    animation: none !important;
+  }
+
+  /* Two class names on one element, on purpose. `.orb-listening` alone
+     loses to `.voice-dock .voice-orb`, which is the orb a user actually
+     looks at on thirteen of fourteen routes — so the a.80 fallback was
+     correct and invisible everywhere but the full-screen overlay. */
+  .voice-orb.orb-listening {
+    box-shadow:
+      0 0 0 3px var(--accent-wash),
+      0 0 2.5rem var(--accent-wash);
+  }
+  .voice-orb.orb-thinking {
+    box-shadow:
+      0 0 0 9px var(--accent-wash),
+      0 0 2.5rem var(--accent-wash);
+  }
+  .voice-orb.orb-speaking {
+    box-shadow:
+      0 0 0 16px var(--accent-wash),
+      0 0 5.625rem var(--accent-wash);
+  }
+}

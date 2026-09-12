@@ -1,0 +1,1263 @@
+/* ────────────────────────────────────────────────────────────────────
+   /settings — the workspace, drawn entirely on the token layer.
+
+   The route this replaces was one 1,644-line client component holding
+   seven tabs of markup, 178 literal Tailwind colour classes, and a tab id
+   in React state rather than in the URL. It is nine ROUTES now, grouped by
+   what the reader came to do; see settings/sections.ts for the grouping and
+   why it is not in src/lib/nav.ts.
+
+   Three rules drive every declaration below.
+
+   NOTHING HERE IS A COLOUR. Every value is a role — --surface-3 is "the
+   background of a UI element", not "zinc 800" — so the whole workspace
+   follows the theme and the contrast dial without a single component
+   knowing which theme it is in.
+
+   STATUS IS NEVER COLOUR ALONE. Every toned value carries a text or shape
+   form as well (see .set-value[data-tone] and .set-pill), because --warn and
+   --ok are the same grey on a monochrome print and to a large minority of
+   readers. Colour is the second signal here, never the only one.
+
+   SETTINGS IS NOT A HOT PATH, BUT IT IS NOT A SHOWCASE EITHER. The only
+   motion is hover/press feedback and one room-entrance fade. No entrance
+   stagger on lists, nothing animating a number, no layout property in any
+   transition, and every duration and easing comes from a token so the whole
+   scale moves at once when the Owner changes it.
+   ──────────────────────────────────────────────────────────────────── */
+
+.set {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 1.5rem 1.25rem 4rem;
+  /* Stated, never inherited — the same reason finances.css states it. A
+     route that borrows its ground from whatever ancestor is above it renders
+     correctly only while that ancestor is correct, and the failure mode is
+     invisible text rather than an error. */
+  background: var(--surface-1);
+  color: var(--ink);
+}
+
+@media (min-width: 768px) {
+  .set {
+    padding: 2rem 2rem 4rem;
+  }
+}
+
+.set-inner {
+  max-width: 68rem;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+/* ── Page head ───────────────────────────────────────────────────── */
+
+.set-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.set-head h1 {
+  font-size: clamp(1.875rem, 3.4vw, 2.75rem);
+  font-weight: var(--weight-display);
+  letter-spacing: var(--tracking-lg);
+  line-height: 1.06;
+  color: var(--ink);
+}
+
+.set-head p {
+  margin-top: 0.625rem;
+  font-size: 0.9rem;
+  color: var(--ink-muted);
+}
+
+/* ── The group row: Settings · System · Status · Memory · Automations ──
+   A token-drawn stand-in for components/subnav.tsx, which is still drawn in
+   literal Tailwind colours and would render dark-theme type on a light
+   surface inside this route. It reads the SAME data (SETTINGS_GROUP in
+   src/lib/nav.ts), so the two cannot list different pages. */
+
+.set-groupnav {
+  display: flex;
+  gap: 0;
+  border-bottom: 1px solid var(--line-subtle);
+  /* The scrollbar is LEFT VISIBLE. app.css already makes it thin and
+     theme-coloured, and it is the only thing telling a reader on a narrow
+     screen that there is more row to the right. Hiding it produced a strip
+     that looked complete and silently ended at "Security". */
+  overflow-x: auto;
+  margin: 0 -1.25rem;
+  padding: 0 1.25rem 0.25rem;
+}
+
+@media (min-width: 768px) {
+  .set-groupnav {
+    margin: 0;
+    padding: 0 0 0.25rem;
+  }
+}
+
+.set-groupnav a {
+  flex-shrink: 0;
+  min-height: 2.5rem;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 0.125rem;
+  margin-right: 1.125rem;
+  border-bottom: 1px solid transparent;
+  margin-bottom: -1px;
+  font-size: 0.85rem;
+  font-weight: 400;
+  color: var(--ink-muted);
+  transition:
+    color var(--dur-hover) var(--ease-out),
+    background-color var(--dur-hover) var(--ease-out);
+}
+
+.set-groupnav a:hover {
+  color: var(--ink);
+}
+
+.set-groupnav a[aria-current="page"] {
+  color: var(--ink);
+  border-bottom-color: var(--accent);
+}
+
+/* ── The two-column workspace ────────────────────────────────────── */
+
+.set-workspace {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+@media (min-width: 900px) {
+  .set-workspace {
+    display: grid;
+    grid-template-columns: 13.5rem minmax(0, 1fr);
+    align-items: start;
+    gap: 2rem;
+  }
+}
+
+/* ── The rail ────────────────────────────────────────────────────────
+   A horizontal scroller on the phone, a sticky index on the desktop. Both
+   are the SAME list in the same order, so nothing is reachable in one
+   layout and not the other. */
+
+/* Below 900px the rail is a TAB STRIP, not a second row of pills.
+   Looked at side by side, a pill row under a pill row reads as two peers,
+   and the reader cannot tell that one moves between PAGES and the other
+   moves between ROOMS INSIDE this page. Different level, different shape:
+   the group row keeps the pills, the rail takes an underline and sits on a
+   hairline that visually belongs to the content beneath it. */
+.set-rail {
+  display: flex;
+  gap: 0.25rem;
+  overflow-x: auto;
+  margin: 0 -1.25rem;
+  padding: 0 1.25rem;
+  box-shadow: inset 0 -1px 0 0 var(--line-subtle);
+}
+
+.set-rail-group {
+  display: contents;
+}
+
+/* The group headings are structure the phone layout has no room for; they
+   are read aloud either way, because they are still in the document. */
+.set-rail-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.set-rail a {
+  flex-shrink: 0;
+  /* 44px of touch target even though the ink is 32px tall — the strip is
+     scrolled with a thumb before it is read with an eye. */
+  min-height: 2.75rem;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 0.75rem;
+  font-size: 0.75rem;
+  color: var(--ink-faint);
+  transition: color var(--dur-hover) var(--ease-out);
+}
+
+.set-rail a:hover {
+  color: var(--ink);
+}
+
+.set-rail a[aria-current="page"] {
+  color: var(--ink);
+  font-weight: 600;
+  /* A rule, not a tint: the shape survives greyscale and forced-colours,
+     and it is what makes the strip read as tabs rather than as chips. */
+  box-shadow: inset 0 -2px 0 0 var(--accent);
+}
+
+@media (min-width: 900px) {
+  .set-rail {
+    position: sticky;
+    top: 0.5rem;
+    display: block;
+    overflow: visible;
+    margin: 0;
+    padding: 0;
+    /* The tab-strip hairline belongs to the horizontal form only. */
+    box-shadow: none;
+  }
+
+  .set-rail-group {
+    display: block;
+    margin-bottom: 1.125rem;
+  }
+
+  .set-rail-label {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0 0 0.375rem;
+    clip-path: none;
+    font-size: 0.625rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--ink-faint);
+    padding: 0 0.75rem;
+  }
+
+  .set-rail a {
+    display: flex;
+    width: 100%;
+    padding: 0.4375rem 0.75rem;
+    min-height: 0;
+    border-radius: var(--radius-sm);
+    font-size: 0.8125rem;
+    color: var(--ink-muted);
+    transition:
+      color var(--dur-hover) var(--ease-out),
+      background-color var(--dur-hover) var(--ease-out);
+  }
+
+  .set-rail a:hover {
+    background: var(--surface-3);
+    color: var(--ink);
+  }
+
+  /* Vertical, so the rule moves to the leading edge and the ground comes
+     back — an index entry, not a tab. Still a rule as well as a tint: on a
+     monochrome print the tint alone is not a reliable second signal. */
+  .set-rail a[aria-current="page"] {
+    background: var(--surface-4);
+    color: var(--ink);
+    box-shadow: inset 2px 0 0 0 var(--accent);
+  }
+}
+
+/* ── The room body ───────────────────────────────────────────────── */
+
+.set-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+  animation: set-room-in var(--dur-enter) var(--ease-out) both;
+}
+
+@keyframes set-room-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--lift));
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.set-room-head h2 {
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: var(--tracking-sm);
+  color: var(--ink);
+}
+
+.set-room-head p {
+  margin-top: 0.1875rem;
+  font-size: 0.8125rem;
+  color: var(--ink-muted);
+}
+
+/* ── Cards ───────────────────────────────────────────────────────── */
+
+.set-card {
+  background: var(--surface-2);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  padding: 1.125rem 1.25rem;
+  min-width: 0;
+}
+
+.set-card > h3 {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--ink-faint);
+}
+
+.set-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.875rem;
+}
+
+.set-card-head > h3 {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--ink-faint);
+}
+
+.set-note {
+  font-size: 0.75rem;
+  line-height: 1.6;
+  color: var(--ink-muted);
+  margin-top: 0.5rem;
+}
+
+.set-fine {
+  font-size: 0.6875rem;
+  line-height: 1.6;
+  color: var(--ink-faint);
+  margin-top: 0.5rem;
+}
+
+.set-note code,
+.set-fine code {
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+}
+
+.set-body > .set-card + .set-card,
+.set-card > * + .set-rows {
+  margin-top: 0;
+}
+
+/* ── Label/value rows ────────────────────────────────────────────── */
+
+.set-rows {
+  margin-top: 0.75rem;
+  display: flex;
+  flex-direction: column;
+}
+
+.set-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.4375rem 0;
+  box-shadow: inset 0 -1px 0 0 var(--line-subtle);
+}
+
+.set-row:last-child {
+  box-shadow: none;
+}
+
+.set-label {
+  flex-shrink: 0;
+  font-size: 0.75rem;
+  color: var(--ink-faint);
+}
+
+.set-value {
+  min-width: 0;
+  text-align: right;
+  font-size: 0.75rem;
+  color: var(--ink);
+  /* Rows carry versions, rates, durations and credit counts; they line up
+     or they are not a column. */
+  font-variant-numeric: tabular-nums;
+}
+
+/* Rule: a state is never colour alone. Each tone prints a mark that
+   survives greyscale and forced-colours, in front of the value's own words. */
+.set-value[data-tone="ok"] {
+  color: var(--ok-ink);
+}
+.set-value[data-tone="ok"]::before {
+  content: "✓ ";
+}
+.set-value[data-tone="warn"] {
+  color: var(--warn-ink);
+}
+.set-value[data-tone="warn"]::before {
+  content: "! ";
+}
+.set-value[data-tone="danger"] {
+  color: var(--danger-ink);
+}
+.set-value[data-tone="danger"]::before {
+  content: "✕ ";
+}
+
+/* A heading for a block INSIDE a card — the card already has an h3, and
+   this is the second one down. */
+.set-subhead {
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  box-shadow: inset 0 1px 0 0 var(--line-subtle);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--ink-faint);
+}
+
+
+/* A standalone toned line — a scan result, a boundary verdict. Left-aligned
+   and block, unlike .set-value which is the right-hand half of a row. Same
+   rule applies: the tone is the second signal and the sentence is the first,
+   so each of these prints a mark as well as a colour. */
+.set-status-line {
+  display: block;
+  margin-top: 0.5rem;
+  font-size: 0.75rem;
+  line-height: 1.6;
+  color: var(--ink);
+}
+
+.set-status-line[data-tone="ok"] {
+  color: var(--ok-ink);
+}
+.set-status-line[data-tone="ok"]::before {
+  content: "\2713\00a0";
+}
+.set-status-line[data-tone="warn"] {
+  color: var(--warn-ink);
+}
+.set-status-line[data-tone="warn"]::before {
+  content: "!\00a0";
+}
+.set-status-line[data-tone="danger"] {
+  color: var(--danger-ink);
+}
+.set-status-line[data-tone="danger"]::before {
+  content: "\2715\00a0";
+}
+
+/* A monospace figure inside an otherwise proportional row — the per-token
+   rates, which have to line up against each other. */
+.set-mono-inline {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  color: var(--ink-muted);
+}
+
+/* ── Tiles ───────────────────────────────────────────────────────── */
+
+.set-tiles {
+  margin-top: 0.75rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+@media (min-width: 640px) {
+  .set-tiles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.set-tile {
+  background: var(--surface-3);
+  border-radius: var(--radius-sm);
+  padding: 0.75rem;
+  min-width: 0;
+}
+
+.set-tile dd {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.set-tile dt {
+  margin-top: 0.125rem;
+  font-size: 0.6875rem;
+  color: var(--ink-faint);
+}
+
+/* Counts big enough to read across a room — the Knowledge room's three. */
+.set-counts {
+  margin-top: 0.75rem;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.set-count {
+  background: var(--surface-3);
+  border-radius: var(--radius-sm);
+  padding: 1rem 0.75rem;
+  text-align: center;
+  min-width: 0;
+}
+
+.set-count dd {
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.set-count dt {
+  margin-top: 0.25rem;
+  font-size: 0.6875rem;
+  color: var(--ink-faint);
+}
+
+/* ── Pills ───────────────────────────────────────────────────────── */
+
+.set-pill {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  border-radius: 999px;
+  padding: 0.125rem 0.625rem;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  background: var(--surface-4);
+  color: var(--ink-muted);
+  /* The hairline is the shape half of "never colour alone": every pill has
+     a border in every theme, and the tint changes inside it. */
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.set-pill[data-tone="ok"] {
+  background: var(--ok-wash);
+  color: var(--ok-ink);
+  box-shadow: inset 0 0 0 1px var(--ok);
+}
+
+.set-pill[data-tone="warn"] {
+  background: var(--warn-wash);
+  color: var(--warn-ink);
+  box-shadow: inset 0 0 0 1px var(--warn);
+}
+
+.set-pill[data-tone="danger"] {
+  background: var(--danger-wash);
+  color: var(--danger-ink);
+  box-shadow: inset 0 0 0 1px var(--danger);
+}
+
+.set-pill[data-tone="accent"] {
+  background: var(--accent-wash);
+  color: var(--accent-ink);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+/* ── Buttons ─────────────────────────────────────────────────────── */
+
+.set-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: var(--radius-sm);
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  background: var(--accent);
+  color: var(--accent-contrast);
+  transition:
+    background-color var(--dur-hover) var(--ease-out),
+    transform var(--dur-press) var(--ease-out);
+}
+
+.set-btn:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.set-btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.set-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.set-btn--ghost {
+  background: var(--surface-3);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.set-btn--ghost:hover:not(:disabled) {
+  background: var(--surface-4);
+}
+
+.set-btn--quiet {
+  background: transparent;
+  color: var(--ink-muted);
+  padding: 0.25rem 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+
+.set-btn--quiet:hover:not(:disabled) {
+  background: var(--surface-3);
+  color: var(--ink);
+}
+
+.set-btn--small {
+  padding: 0.25rem 0.625rem;
+  font-size: 0.6875rem;
+}
+
+.set-btn svg {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+.set-actions {
+  margin-top: 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.set-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.75rem;
+  color: var(--ink-muted);
+  transition: color var(--dur-hover) var(--ease-out);
+}
+
+.set-link:hover {
+  color: var(--accent-ink);
+}
+
+.set-link svg {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+/* ── Choice cards (the voice engine picker, the Google targets) ───── */
+
+.set-choices {
+  margin-top: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.set-choice {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  text-align: left;
+  background: var(--surface-3);
+  border-radius: var(--radius-sm);
+  padding: 0.75rem;
+  transition: background-color var(--dur-hover) var(--ease-out);
+}
+
+.set-choice:hover {
+  background: var(--surface-4);
+}
+
+.set-choice[aria-pressed="true"] {
+  background: var(--accent-wash);
+  /* Shape, not just tint — the pill inside already says "default", and this
+     is the third signal for a reader scanning rather than reading. */
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.set-choice-text {
+  min-width: 0;
+}
+
+.set-choice-text > b {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.set-choice-text > span {
+  display: block;
+  margin-top: 0.125rem;
+  font-size: 0.75rem;
+  line-height: 1.55;
+  color: var(--ink-muted);
+}
+
+/* ── Item lists (providers, subscriptions, secrets, accounts) ─────── */
+
+.set-items {
+  margin-top: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.set-item {
+  background: var(--surface-3);
+  border-radius: var(--radius-sm);
+  padding: 0.875rem;
+  min-width: 0;
+}
+
+.set-item-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.set-item-title {
+  min-width: 0;
+}
+
+/* Direct children only. `.set-item-title span` also matched a span NESTED
+   inside the <b> — the "· Creator" that qualifies a service name — and
+   display:block put it on its own line, so every row read as three lines
+   instead of two. */
+
+.set-item-title > b {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+/* A qualifier INSIDE the name — "Anthropic · Pay as you go". Same line,
+   quieter, so the name is what the eye lands on. */
+.set-item-title > b > span,
+.set-choice-text > b > span {
+  color: var(--ink-muted);
+  font-weight: 400;
+}
+
+.set-item-title > span {
+  display: block;
+  margin-top: 0.125rem;
+  font-size: 0.75rem;
+  line-height: 1.55;
+  color: var(--ink-muted);
+}
+
+.set-item-meta {
+  margin-top: 0.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  font-size: 0.6875rem;
+  color: var(--ink-faint);
+}
+
+.set-item-amount {
+  flex-shrink: 0;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* Two-up grid for the secrets list and the Google targets. */
+.set-grid {
+  margin-top: 0.75rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+}
+
+@media (min-width: 640px) {
+  .set-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.set-mono {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.set-truncate {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ── Form fields ─────────────────────────────────────────────────── */
+
+.set-fields {
+  margin-top: 1rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+@media (min-width: 640px) {
+  .set-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .set-field--wide {
+    grid-column: 1 / -1;
+  }
+}
+
+.set-field {
+  display: block;
+  min-width: 0;
+}
+
+.set-field > span {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--ink-faint);
+}
+
+.set-field-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.set-field-value {
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.set-field-hint {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 0.6875rem;
+  line-height: 1.5;
+  color: var(--ink-faint);
+}
+
+.set-input,
+.set-select {
+  margin-top: 0.25rem;
+  width: 100%;
+  border-radius: var(--radius-sm);
+  /* Opaque, always. A translucent control forces whole-page alpha blending
+     on every scroll frame, which is the lesson tokens.css opens with. */
+  background: var(--surface-1);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--line);
+  padding: 0.4375rem 0.625rem;
+  font-size: 0.8125rem;
+  font-family: inherit;
+  transition: box-shadow var(--dur-hover) var(--ease-out);
+}
+
+.set-input:hover,
+.set-select:hover {
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+
+.set-input--small {
+  font-size: 0.75rem;
+  padding: 0.3125rem 0.5rem;
+}
+
+.set-range {
+  margin-top: 0.5rem;
+  width: 100%;
+  accent-color: var(--accent);
+}
+
+.set-check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8125rem;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.set-check input {
+  width: 0.875rem;
+  height: 0.875rem;
+  accent-color: var(--accent);
+}
+
+.set-stack {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+/* ── The switch ──────────────────────────────────────────────────── */
+
+.set-switch-row {
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  box-shadow: inset 0 1px 0 0 var(--line-subtle);
+}
+
+.set-switch-text {
+  min-width: 0;
+}
+
+.set-switch-text b {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.set-switch-text span {
+  display: block;
+  margin-top: 0.125rem;
+  font-size: 0.75rem;
+  line-height: 1.55;
+  color: var(--ink-muted);
+}
+
+.set-switch {
+  position: relative;
+  flex-shrink: 0;
+  width: 2.75rem;
+  height: 1.5rem;
+  border-radius: 999px;
+  background: var(--surface-4);
+  box-shadow: inset 0 0 0 1px var(--line);
+  transition: background-color var(--dur-hover) var(--ease-out);
+}
+
+.set-switch[aria-checked="true"] {
+  background: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.set-switch::after {
+  content: "";
+  position: absolute;
+  top: 0.1875rem;
+  left: 0.1875rem;
+  width: 1.125rem;
+  height: 1.125rem;
+  border-radius: 999px;
+  background: var(--surface-1);
+  /* The knob is the page's own ground, which is LIGHTER than the track in the
+     light theme and DARKER in the dark one — so on its own it reads as a hole
+     rather than a knob on dark. The hairline in --shadow-sm gives it an edge
+     in both, and inverts with the theme exactly as every other raised
+     surface's does. */
+  box-shadow: var(--shadow-sm);
+  /* The knob TRAVELS, it does not re-lay-out: transform only, so this is one
+     composited property rather than a layout pass per frame. */
+  transform: translateX(0);
+  transition: transform var(--dur-press) var(--ease-out);
+}
+
+.set-switch[aria-checked="true"]::after {
+  transform: translateX(1.25rem);
+}
+
+/* ── Meters ──────────────────────────────────────────────────────────
+   The fill is sized by an inline style on the fill element itself — never a
+   custom property on an ancestor, which would inherit to the whole subtree —
+   and it is never animated. A bar that grows on load is a number in motion,
+   and a number in motion cannot be read. */
+
+.set-meter {
+  margin-top: 0.75rem;
+  height: 0.5rem;
+  border-radius: 999px;
+  background: var(--surface-4);
+  overflow: hidden;
+}
+
+.set-meter--slim {
+  height: 0.375rem;
+  margin-top: 0.5rem;
+}
+
+.set-meter-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+}
+
+.set-meter-fill[data-tone="warn"] {
+  background: var(--warn);
+}
+
+/* ── Callouts ────────────────────────────────────────────────────── */
+
+.set-callout {
+  margin-top: 0.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border-radius: var(--radius-sm);
+  padding: 0.5rem 0.75rem;
+  font-size: 0.75rem;
+  line-height: 1.6;
+  background: var(--surface-3);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+/* Each tone states its own word ("Warning", "Blocked") in the markup, so the
+   tint is the second signal and the box-shadow rule is the third. */
+.set-callout[data-tone="warn"] {
+  background: var(--warn-wash);
+  color: var(--ink);
+  box-shadow: inset 3px 0 0 0 var(--warn);
+}
+
+.set-callout[data-tone="danger"] {
+  background: var(--danger-wash);
+  color: var(--ink);
+  box-shadow: inset 3px 0 0 0 var(--danger);
+}
+
+.set-callout[data-tone="ok"] {
+  background: var(--ok-wash);
+  color: var(--ink);
+  box-shadow: inset 3px 0 0 0 var(--ok);
+}
+
+.set-callout b {
+  font-weight: 600;
+}
+
+/* ── Prose lists ─────────────────────────────────────────────────── */
+
+.set-list {
+  margin-top: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  color: var(--ink-muted);
+}
+
+.set-steps {
+  margin-top: 0.75rem;
+  padding-left: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  list-style: decimal;
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  color: var(--ink-muted);
+}
+
+.set-steps b,
+.set-list b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* ── Code and logs ───────────────────────────────────────────────── */
+
+.set-pre {
+  margin-top: 0.75rem;
+  overflow-x: auto;
+  border-radius: var(--radius-sm);
+  background: var(--surface-3);
+  box-shadow: inset 0 0 0 1px var(--line);
+  padding: 0.625rem 0.75rem;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  line-height: 1.6;
+  color: var(--ink);
+}
+
+.set-pre--tall {
+  max-height: 22rem;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.set-log {
+  margin-top: 0.75rem;
+  max-height: 18rem;
+  overflow: auto;
+  border-radius: var(--radius-sm);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.set-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.6875rem;
+}
+
+.set-table td {
+  padding: 0.375rem 0.75rem;
+  vertical-align: top;
+  box-shadow: inset 0 -1px 0 0 var(--line-subtle);
+  color: var(--ink-muted);
+}
+
+.set-table tr:last-child td {
+  box-shadow: none;
+}
+
+.set-table .set-when {
+  white-space: nowrap;
+  color: var(--ink-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.set-table .set-stage {
+  font-family: var(--font-mono);
+  color: var(--ink);
+}
+
+/* ── Empty and error states ──────────────────────────────────────── */
+
+.set-empty {
+  margin-top: 0.75rem;
+  font-size: 0.8125rem;
+  color: var(--ink-muted);
+}
+
+/* ── The legacy inset ────────────────────────────────────────────────
+   components/deepcheck.tsx is 400 lines of the a.80 Ember palette and is
+   ALSO mounted on /system, which is still a legacy route. Re-drawing it on
+   tokens here would fix this page and break that one; duplicating it would
+   put the orchestration of a fifteen-gate audit in two places, which is how
+   two audits start disagreeing.
+
+   So it keeps the palette it was drawn for, inside a well of its own — the
+   same bargain .route-well--legacy makes for a whole route, and the same
+   reasoning: pinning the old ground is honest, half-converting is not. The
+   hex values are copied from .route-well--legacy deliberately; when the deep
+   check is rebuilt, this block and that one go together. */
+
+.set-legacy {
+  margin-top: 0.75rem;
+  border-radius: var(--radius-md);
+  padding: 1rem;
+  background: #070607;
+  color: #f3eeea;
+  color-scheme: dark;
+}
+
+.set-legacy-tag {
+  margin-top: 0.5rem;
+  font-size: 0.6875rem;
+  color: var(--ink-faint);
+}
+
+/* ── Index cards, on the Overview room ───────────────────────────── */
+
+.set-index {
+  margin-top: 0.75rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+}
+
+@media (min-width: 640px) {
+  .set-index {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.set-index a {
+  display: block;
+  min-width: 0;
+  background: var(--surface-3);
+  border-radius: var(--radius-sm);
+  padding: 0.75rem;
+  transition: background-color var(--dur-hover) var(--ease-out);
+}
+
+.set-index a:hover {
+  background: var(--surface-4);
+}
+
+.set-index b {
+  display: block;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.set-index span {
+  display: block;
+  margin-top: 0.125rem;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--ink-muted);
+}
+
+/* ── Forced colours ──────────────────────────────────────────────────
+   When the OS supplies the palette, every wash and every shadow is dropped.
+   Anything whose state was carried by a tint would silently lose it, so the
+   elements that carry state get a real border instead. */
+@media (forced-colors: active) {
+  .set-card,
+  .set-item,
+  .set-tile,
+  .set-count,
+  .set-choice,
+  .set-callout,
+  .set-pill {
+    border: 1px solid CanvasText;
+  }
+  .set-rail a[aria-current="page"],
+  .set-choice[aria-pressed="true"] {
+    border: 2px solid Highlight;
+  }
+}

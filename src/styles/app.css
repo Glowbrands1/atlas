@@ -1,0 +1,96 @@
+/* ────────────────────────────────────────────────────────────────────
+   The wiring layer. Loaded after tokens.css, and it contains no design
+   decisions — only the three joins that a token file cannot make on its
+   own, each of which would otherwise be a silent wrong result.
+
+   1. FONTS. tokens.css names Manrope / Literata / JetBrains Mono. Left
+      alone, every --font-sans and --font-mono call site would fall through
+      a face that is not in the bundle to system-ui. The token names stay;
+      the first candidate becomes the face next/font actually loaded
+      (--font-app-sans, --font-app-mono, --font-reading-serif in layout.tsx).
+      s07: Manrope replaced Geist and JetBrains Mono replaced Geist Mono for
+      the Hub B restyle; Instrument Serif is gone (no headline is a serif
+      any more) and Literata stays for .prose.
+
+   2. COLOR-SCHEME. tokens.css sets `color-scheme: light dark` on html so
+      the un-stamped "system" state works. Once data-theme is stamped that
+      is wrong: form controls, scrollbars and the overscroll gutter would
+      still follow the OS while the page followed the toggle.
+
+   3. The third join is NOT here, and that is the point. globals.css used
+      to define --accent, --ink-muted and --ink-faint as literal Ember hex
+      — the same names tokens.css uses for roles — so which palette won was
+      decided by import order. Fixing that by loading in the right sequence
+      would have been a convention; it is fixed at the source instead. Two
+      of the three were dead, and the survivor is --ember-accent now, so
+      there is no collision left for this file to resolve.
+
+      What deliberately did NOT happen: the Ember panel and hairline
+      variables were left alone. Binding them to --surface-* would have made
+      .glass follow the theme while the text inside it stayed literal
+      text-zinc-100 — a light card with near-white type on it. Un-rebuilt
+      pages keep the palette they were drawn in, inside .route-well--legacy,
+      until they are rebuilt.
+   ──────────────────────────────────────────────────────────────────── */
+
+:root {
+  --font-sans: var(--font-app-sans), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-serif: var(--font-reading-serif), ui-serif, Georgia, serif;
+  --font-mono: var(--font-app-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+/* html keeps its own ground so the overscroll gutter is not the other
+   theme's colour. body is set by tokens.css. */
+html {
+  background: var(--surface-1);
+}
+
+/* The scrollbar follows the theme rather than being pinned to one dark
+   value. Firefox's two-value form; WebKit's below. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+*::-webkit-scrollbar-thumb {
+  background: var(--line-strong);
+}
+
+::selection {
+  background: var(--accent-wash);
+}
+
+/* Visually hidden, still read aloud. Tailwind ships an identical `sr-only`,
+   but a rebuilt component should not depend on a utility framework being in
+   the pipeline to keep its accessible names — this page's amounts and
+   filter labels are carried by it. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* The System map's own ground.
+
+   mapkinds.ts measures every fill, stroke and label against MAP_BACKGROUND,
+   and contrast.test.ts pins those numbers — but nothing painted it, so the
+   map inherited the page. That was invisible while the page was always dark
+   and wrong the moment it could be light. The value is duplicated here from
+   MAP_BACKGROUND rather than imported because it is a CSS ground and that is
+   a TS constant; the test below keeps them equal. */
+.map-canvas {
+  background: #09090b;
+  border-radius: 0.75rem;
+}

@@ -1,0 +1,18 @@
+-- Whose calendar is this? (a.113)
+--
+-- schedule_events has always recorded WHICH calendar an event came from - but
+-- only by display name. Google lets two calendars carry the same name, and in
+-- practice they do: another person who shares their "Work", "School" and "Family"
+-- calendars produces rows indistinguishable from the Owner's own "Work",
+-- "School" and "Family". Every reader - the brain's schedule block, the Today
+-- page, the morning brief - then read their day out as the Owner's, and asking ATLAS to
+-- stop could not work because nothing in the row said whose it was.
+--
+-- access_role is Google's own answer per calendar: "owner" for the Owner's,
+-- "writer" / "reader" / "freeBusyReader" for one somebody shared WITH them.
+-- NULL means "synced before this column existed, or added by hand / by ATLAS"
+-- and is read as the Owner's, so nothing that worked yesterday changes meaning
+-- today. The next sync fills it in for every Google row.
+--
+-- Idempotent, same as 0001-0006.
+ALTER TABLE schedule_events ADD COLUMN IF NOT EXISTS access_role text;

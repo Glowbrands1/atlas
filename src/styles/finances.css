@@ -1,0 +1,637 @@
+/* ────────────────────────────────────────────────────────────────────
+   /finances — the first route drawn entirely on the token layer.
+
+   Two things drive every decision in this file.
+
+   NUMBERS LINE UP OR THEY ARE NOT A COLUMN. Every figure is tabular-nums
+   and every amount column is right-aligned, so the digits stack and the eye
+   can compare magnitudes without reading. Proportional figures in a money
+   column turn a scannable table into a paragraph.
+
+   NOTHING HERE ANIMATES A NUMBER. The only motion on this page is a
+   cross-fade between two values that were both true (see components/figure.tsx)
+   and a colour change on hover. No count-ups, no bars growing on load, no
+   layout property in any transition.
+   ──────────────────────────────────────────────────────────────────── */
+
+.fin {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 1.5rem 1.25rem 4rem;
+  /* Stated, not inherited. A route that takes its ground and its ink from
+     whatever ancestor happens to be above it renders correctly only while
+     that ancestor is correct — and the one time it is not, the failure is
+     invisible text rather than an error. Every element below can then set
+     colour only when it means something OTHER than --ink. */
+  background: var(--surface-1);
+  color: var(--ink);
+}
+
+@media (min-width: 768px) {
+  .fin {
+    padding: 2rem 2rem 4rem;
+  }
+}
+
+.fin-inner {
+  max-width: 64rem;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+/* ── Page head ───────────────────────────────────────────────────── */
+
+.fin-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.fin-head h1 {
+  font-size: clamp(1.875rem, 3.4vw, 2.75rem);
+  font-weight: var(--weight-display);
+  letter-spacing: var(--tracking-lg);
+  line-height: 1.06;
+  color: var(--ink);
+}
+
+.fin-head p {
+  margin-top: 0.625rem;
+  font-size: 0.9rem;
+  color: var(--ink-muted);
+}
+
+/* ── Cards ───────────────────────────────────────────────────────── */
+
+.fin-card {
+  background: var(--surface-2);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  padding: 1.125rem 1.25rem;
+}
+
+.fin-card > h2 {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--ink-faint);
+  margin-bottom: 0.875rem;
+}
+
+/* ── The headline figures ────────────────────────────────────────── */
+
+.fin-summary {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.75rem;
+}
+@media (min-width: 640px) {
+  .fin-summary {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.fin-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.fin-stat dt {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--ink-faint);
+}
+
+.fin-stat dd {
+  font-size: 1.75rem;
+  font-weight: 600;
+  letter-spacing: var(--tracking-md);
+  color: var(--ink);
+  line-height: 1.1;
+}
+
+.fin-stat--lead dd {
+  font-size: 2.25rem;
+}
+
+.fin-stat small {
+  font-size: 0.75rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--ink-muted);
+}
+
+/* A negative net worth is stated, not shouted. --danger here would make
+   "you owe more than you own" look like an application error. */
+.fin-negative {
+  color: var(--ink);
+}
+
+/* ── The figure cross-fade ───────────────────────────────────────── */
+
+.figure {
+  position: relative;
+  display: inline-block;
+  white-space: nowrap;
+  /* Rule 9. Also set on body, restated here because this is THE element
+     whose whole job is being a number. */
+  font-variant-numeric: tabular-nums;
+}
+
+.figure-in {
+  animation: figure-in var(--dur-enter) var(--ease-out) both;
+}
+
+/* Absolutely positioned so the outgoing value cannot push layout around
+   while it fades. inset is a static placement, not a transition. */
+.figure-out {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  animation: figure-out var(--dur-exit) var(--ease-out) both;
+}
+
+@keyframes figure-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes figure-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* ── Accounts ────────────────────────────────────────────────────── */
+
+.fin-accounts {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.5rem;
+}
+@media (min-width: 640px) {
+  .fin-accounts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.fin-account {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--line-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--surface-1);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-hover) var(--ease-out),
+    border-color var(--dur-hover) var(--ease-out);
+}
+.fin-account:hover {
+  background: var(--surface-3);
+  border-color: var(--line);
+}
+.fin-account[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-wash);
+}
+
+.fin-account-name {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.0625rem;
+}
+.fin-account-name > b {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fin-account-name > span {
+  font-size: 0.6875rem;
+  color: var(--ink-faint);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fin-account-amount {
+  flex-shrink: 0;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+/* ── The spend chart ─────────────────────────────────────────────── */
+
+.fin-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.fin-bar {
+  display: grid;
+  /* label | bar | amount. The bar column takes the slack; the two text
+     columns are fixed so the amounts form a real right-aligned column
+     across every row. */
+  grid-template-columns: 7.5rem 1fr 5.5rem;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.4375rem 0.5rem;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-hover) var(--ease-out);
+}
+.fin-bar:hover {
+  background: var(--surface-3);
+}
+.fin-bar[aria-pressed="true"] {
+  background: var(--surface-3);
+}
+
+/* When one bar is selected the others recede. Opacity, not a second
+   colour: adding a "deselected grey" would put a third meaning into a
+   palette that only needs two. */
+.fin-bars[data-has-selection="true"] .fin-bar[aria-pressed="false"] {
+  opacity: 0.55;
+}
+
+.fin-bar-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.8125rem;
+  color: var(--ink);
+}
+
+.fin-bar-track {
+  height: 0.5rem;
+  min-width: 0;
+  border-radius: 999px;
+  background: var(--surface-4);
+  overflow: hidden;
+}
+
+/* The width is an inline style on THIS element, never a custom property on
+   an ancestor. A variable set on the parent inherits to every descendant
+   and restyles the whole subtree on every change; and it is not animated,
+   so a bar never grows on load. */
+.fin-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+}
+
+.fin-bar-amount {
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--ink);
+}
+
+.fin-bar-share {
+  display: block;
+  font-size: 0.6875rem;
+  color: var(--ink-faint);
+}
+
+@media (max-width: 480px) {
+  .fin-bar {
+    grid-template-columns: 6rem 1fr 4.75rem;
+    gap: 0.5rem;
+  }
+}
+
+/* ── Filter chips ────────────────────────────────────────────────── */
+
+.fin-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2rem;
+}
+
+.fin-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 1.875rem;
+  padding: 0 0.625rem;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  background: var(--accent-wash);
+  color: var(--accent-ink);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color var(--dur-hover) var(--ease-out);
+}
+.fin-chip:hover {
+  background: var(--surface-3);
+}
+.fin-chip svg {
+  height: 0.75rem;
+  width: 0.75rem;
+}
+
+.fin-filter-note {
+  font-size: 0.75rem;
+  color: var(--ink-muted);
+}
+
+/* ── Transactions ────────────────────────────────────────────────── */
+
+.fin-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+}
+
+.fin-table caption {
+  text-align: left;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--ink-faint);
+  padding-bottom: 0.625rem;
+}
+
+.fin-table th {
+  text-align: left;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink-faint);
+  padding: 0 0.5rem 0.4375rem;
+  border-bottom: 1px solid var(--line-subtle);
+}
+
+.fin-table td {
+  padding: 0.5rem;
+  border-bottom: 1px solid var(--line-subtle);
+  color: var(--ink);
+  vertical-align: baseline;
+}
+
+.fin-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.fin-day-row th {
+  padding-top: 1rem;
+  border-bottom: 0;
+  font-size: 0.6875rem;
+  color: var(--ink-muted);
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.fin-desc {
+  min-width: 0;
+}
+/* CHILD combinators, not descendant. `.fin-desc span` also matched the
+   pending tag nested inside the secondary line and made it display:block,
+   so a 50px chip stretched to the full column width and read as a broken
+   input. A two-line cell is exactly the shape where this bites. */
+.fin-desc > b {
+  display: block;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fin-desc > span {
+  display: block;
+  font-size: 0.6875rem;
+  color: var(--ink-faint);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fin-amount {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Money arriving is the exception on this page, so it is the one that gets
+   marked. Colour is not the only signal: formatMoney puts an explicit + on
+   it, which survives a greyscale print and a colour-blind reader. */
+.fin-amount--in {
+  color: var(--ok-ink);
+}
+
+.fin-col-category,
+.fin-col-account {
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+  .fin-col-account {
+    display: none;
+  }
+}
+@media (max-width: 520px) {
+  .fin-col-category {
+    display: none;
+  }
+}
+
+/* ── Pending and optimistic state ────────────────────────────────── */
+
+/*
+   Rule 8, and this is the whole of it.
+
+   A pending row sits in its FINAL position from the first frame. It never
+   slides in, never pushes the rows below it down, and never moves when it
+   settles. Uncertainty is carried by opacity alone, because opacity is the
+   one channel that can say "not sure yet" without claiming anything about
+   WHERE the row belongs — and a row that moves on confirmation is a row the
+   reader has to find again, having already started reading it.
+
+   Settling therefore has no animation at all: the opacity transition
+   releases to 1 and nothing else changes. The most common outcome of an
+   optimistic update is success, and success should be invisible.
+*/
+.fin-row {
+  transition: opacity var(--dur-enter) var(--ease-out);
+}
+
+.fin-row[data-pending="true"] {
+  opacity: 0.6;
+}
+
+/* A failure is the one case that IS allowed to move, because it has to be
+   noticed. It gets a second, non-colour signal too: the row keeps a strong
+   left rule, so the state is readable in greyscale and in forced colours. */
+.fin-row[data-failed="true"] {
+  opacity: 1;
+  box-shadow: inset 2px 0 0 0 var(--danger);
+}
+
+.fin-review {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 1.5rem;
+  width: 1.5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface-1);
+  color: var(--ink-faint);
+  cursor: pointer;
+  transition: background-color var(--dur-hover) var(--ease-out),
+    border-color var(--dur-hover) var(--ease-out),
+    color var(--dur-hover) var(--ease-out);
+}
+.fin-review:hover {
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+.fin-review[aria-pressed="true"] {
+  background: var(--accent-wash);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+.fin-review svg {
+  height: 0.875rem;
+  width: 0.875rem;
+}
+
+.fin-pending-tag {
+  display: inline-block;
+  margin-left: 0.375rem;
+  padding: 0 0.3125rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  font-size: 0.625rem;
+  color: var(--ink-muted);
+  vertical-align: 1px;
+}
+
+/* ── Holdings ────────────────────────────────────────────────────── */
+
+.fin-gain {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+.fin-gain[data-sign="up"] {
+  color: var(--ok-ink);
+}
+.fin-gain[data-sign="down"] {
+  color: var(--danger-ink);
+}
+
+/* ── Empty ───────────────────────────────────────────────────────── */
+
+.fin-empty {
+  padding: 2rem 1rem;
+  text-align: center;
+  color: var(--ink-muted);
+  font-size: 0.8125rem;
+}
+
+/* ── Forced colours ──────────────────────────────────────────────── */
+
+/*
+   When the OS takes the palette, every background-colour signal on this
+   page disappears at once: the bar fill, the selected chip, the accent
+   wash. Each of those already has a text equivalent beside it — the amount
+   next to each bar, the label inside each chip — so nothing is LOST. The
+   bar still gets a border so it remains a visible object rather than an
+   empty track.
+*/
+@media (forced-colors: active) {
+  .fin-bar-fill {
+    border: 1px solid CanvasText;
+    background: CanvasText;
+  }
+  .fin-bar-track {
+    border: 1px solid CanvasText;
+  }
+  .fin-card {
+    border: 1px solid CanvasText;
+  }
+  .fin-row[data-pending="true"] {
+    opacity: 1;
+  }
+}
+
+/*
+   Recovery on a failed row. Present only while the row is failed, so it adds
+   nothing to the 400 rows that are fine — and it means the failure state has
+   an exit that is not "refresh the page".
+*/
+.fin-recover {
+  display: inline-flex;
+  gap: 0.25rem;
+  margin-left: 0.375rem;
+  vertical-align: middle;
+}
+.fin-recover-btn {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface-1);
+  color: var(--ink-muted);
+  font: inherit;
+  font-size: 0.6875rem;
+  padding: 0.0625rem 0.375rem;
+  cursor: pointer;
+  transition: background-color var(--dur-hover) var(--ease-out),
+    color var(--dur-hover) var(--ease-out);
+}
+.fin-recover-btn:hover {
+  background: var(--surface-3);
+  color: var(--ink);
+}
+
+/* A balance nobody has recorded is not a balance of zero. */
+.fin-account-amount[data-unmeasured="true"] {
+  color: var(--ink-faint);
+  font-size: 0.75rem;
+}

@@ -1,0 +1,59 @@
+# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+
+# dependencies
+/node_modules
+/.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+
+# testing
+/coverage
+
+# next.js
+/.next/
+/out/
+
+# production
+/build
+
+# misc
+.DS_Store
+*.pem
+
+# debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# env files (can opt-in for committing if needed)
+.env*
+
+# vercel
+.vercel
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
+
+# personal data — never commit
+questionnaire-filled.md
+apply-migration.mjs
+
+# Local visual preview output (scripts/preview-finances.tsx)
+.preview/
+
+
+
+/vendor-blocked/
+/.blocked-tarballs.txt
+
+.last-deployment.txt
+
+# The Owner's own answers. Ingested into the database; never into git.
+# The blank form ships as QUESTIONNAIRE.template.md.
+/QUESTIONNAIRE.md

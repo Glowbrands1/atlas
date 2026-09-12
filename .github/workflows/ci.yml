@@ -1,0 +1,39 @@
+# ATLAS CI — the full vitest gate on every push.
+# Local runs may be impossible on a corporate network (some proxies block
+# native-binary npm packages), so this is the authoritative test gate,
+# alongside Vercel's prebuild (which runs the same suite before deploy).
+name: ci
+on:
+  push:
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+
+  build:
+    # Mirrors Vercel's production build so a build/lint/type break is caught
+    # here, before deploy — CI used to run only the tests. Dummy values satisfy
+    # the required-env build gate (assertEnv in next.config.ts); they are never
+    # real and never used at runtime. `next build` directly, to skip the
+    # prebuild test re-run the `test` job already covers.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx next build
+        env:
+          DATABASE_URL: postgres://ci:ci@localhost:5432/ci
+          ATLAS_PASSCODE: ci-build-gate-placeholder
+          ANTHROPIC_API_KEY: ci-build-gate-placeholder

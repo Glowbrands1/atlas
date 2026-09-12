@@ -1,0 +1,668 @@
+@import "tailwindcss";
+
+/* ────────────────────────────────────────────────────────────────────
+   ATLAS design system — "Ember", v0.8 (a.80)
+   Warm obsidian base · one ember accent · everything else desaturated
+   Aurora rebuilt without blur() filters: pre-faded radial gradients,
+   GPU-cheap transforms only — fixes screen blanking on iOS Safari.
+
+   a.80 restyle. The Owner did not like the green-on-zinc scheme; the brief was
+   the Zajno "AI design system" shot on Dribbble, but deeper. The palette
+   is a warm near-black with a single saturated colour - the accent, now azure blue - and
+   every other section hue pulled toward bone and steel so the accent is
+   the only loud thing on screen. The LAYOUT of every page is untouched by
+   design: the iPhone keyboard handling, the voice dock and the tab bar
+   live in those files and were not worth the risk. What changed is this
+   file, the shell's sidebar (an icon rail that opens on hover), and
+   nothing else.
+
+   HOW THE RECOLOUR REACHES 1,200+ UTILITY CLASSES WITHOUT TOUCHING THEM.
+   Tailwind v4 resolves bg-zinc-900 to var(--color-zinc-900). The @theme
+   block below redefines those variables for the eleven palettes the app
+   uses, so every existing class keeps its name and changes its colour.
+   "emerald" was ember; a.116 rotated the whole ramp to azure (OKLCH hue 258, the
+   same --hue-accent tokens.css uses) so every route shares ONE blue, with each
+   step keeping its original lightness so no contrast ratio moved. A future session that wants green back changes
+   this block, not 427 class names.
+   ──────────────────────────────────────────────────────────────────── */
+
+:root {
+  --background: #0a0e14;
+  --foreground: #e9eff5;
+  /* Opaque panels: translucent cards forced whole-page alpha blending on
+     every scroll frame — part of the blanking bug. These read identically. */
+  --panel: #0f151c;
+  --panel-strong: #131a22;
+  --hairline: rgba(169, 216, 240, 0.09);
+  --hairline-strong: rgba(169, 216, 240, 0.2);
+  /* Renamed at the rebuild. These three were --accent, --ink-muted and
+     --ink-faint: the same NAMES tokens.css uses for the new role layer, so
+     which palette won was decided by stylesheet import order rather than by
+     anything written down. --accent-soft, --ink-muted and --ink-faint had no
+     call sites at all and are gone; --accent had exactly one (.dot-pulse),
+     which now names the Ember palette it actually means. No collision left,
+     so the two sheets can load in either order. */
+  --ember-accent: #a9d8f0;
+  /* section hues - ember is the only saturated one on purpose */
+  --hue-emerald: #a9d8f0;
+  --hue-sky: #bfe2f5;
+  --hue-violet: #c9b7f2;
+  --hue-amber: #e2c07a;
+  --hue-rose: #ef8a95;
+  --hue-teal: #8fd3c8;
+  --hue-fuchsia: #f0a3cc;
+}
+
+@theme {
+  /* neutrals: warm obsidian instead of blue-grey zinc */
+  --color-zinc-50: #f4f7fa;
+  --color-zinc-100: #e9eff5;
+  --color-zinc-200: #d4dde6;
+  --color-zinc-300: #b8c4d0;
+  --color-zinc-400: #a3afbc;
+  /* a.86: measured, not eyeballed. zinc-500 was #746966 (3.79:1 on the
+     page) and zinc-600 was #4e4644 (2.19:1) - both are used for running
+     caption text in 187 places, and both failed WCAG AA's 4.5:1. These
+     clear it on zinc-950, zinc-900 and (500) zinc-800; the test in
+     contrast.test.ts reads this file and fails the build if they drift. */
+  --color-zinc-500: #8f9cab;
+  --color-zinc-600: #8794a3;
+  --color-zinc-700: #212b36;
+  --color-zinc-800: #182029;
+  --color-zinc-900: #0f151c;
+  --color-zinc-950: #0a0e14;
+  /* "emerald" is the brand accent slot - it is ember now */
+  --color-emerald-200: #d6ecf8;
+  --color-emerald-300: #bfe2f5;
+  --color-emerald-400: #a9d8f0;
+  --color-emerald-500: #6fb3d6;
+  --color-emerald-600: #4f93b8;
+  --color-emerald-700: #3b7597;
+  --color-emerald-800: #2a5570;
+  --color-emerald-900: #1b3a4d;
+  --color-emerald-950: #0f2331;
+  /* the section hues, desaturated toward ice, lavender, gold, bone */
+  --color-sky-300: #c8e6f7;
+  --color-sky-400: #a9d8f0;
+  --color-sky-500: #7fbfe0;
+  --color-sky-600: #5a9fc4;
+  --color-violet-300: #ddd3f7;
+  --color-violet-400: #c9b7f2;
+  --color-violet-500: #a693f5;
+  --color-violet-600: #8571d6;
+  --color-amber-300: #edd4a0;
+  --color-amber-400: #e2c07a;
+  --color-amber-500: #e0a92a;
+  --color-amber-600: #b8871a;
+  --color-rose-300: #f3adb5;
+  --color-rose-400: #ef8a95;
+  --color-rose-500: #ff4d6d;
+  --color-rose-600: #e0304f;
+  --color-teal-300: #b3e3db;
+  --color-teal-400: #8fd3c8;
+  --color-teal-500: #c99563;
+  --color-teal-600: #a67648;
+  --color-fuchsia-300: #f6c2dc;
+  --color-fuchsia-400: #f0a3cc;
+  --color-fuchsia-500: #f055a0;
+  --color-fuchsia-600: #c93d82;
+  --color-orange-300: #ffc39a;
+  --color-orange-400: #ffa06a;
+  --color-orange-500: #ff7d3a;
+  --color-orange-600: #e0611f;
+  --color-cyan-300: #c8e6f7;
+  --color-cyan-400: #a9d8f0;
+  --color-cyan-500: #63b6d1;
+  --color-cyan-600: #4794ad;
+}
+
+/* ────────────────────────────────────────────────────────────────────
+   EMBER, IN LIGHT.
+
+   The block above is the dark Ember palette, and for a long time it was the
+   only one. That is why the light theme did not work: the toggle worked
+   perfectly — the shell went light on the first click — and then every page
+   inside it stayed dark, because `bg-zinc-900` is a COLOUR and a colour
+   cannot follow a theme. The app's answer was `.route-well--legacy`, which
+   pinned the dark ground under un-rebuilt routes so a page looked
+   deliberately dark rather than half-converted. Honest, but it meant light
+   mode reached exactly two routes out of twenty.
+
+   Rebuilding twenty pages onto the token layer is the right end state and is
+   not what this is. This redefines the same eleven palettes for light, using
+   the lever the dark palette already proved: Tailwind v4 resolves
+   `bg-zinc-900` to `var(--color-zinc-900)`, so redefining the variable
+   recolours all 700 call sites without editing one of them.
+
+   TWO RULES, AND THE REASON FOR EACH.
+
+   1. The neutrals are not new colours. They are the token layer's own
+      surfaces and inks, which already have a light palette that /finances
+      and /settings were rebuilt onto. Aliasing rather than inventing means
+      the rebuilt pages and the un-rebuilt ones sit on ONE set of surfaces
+      instead of two that merely resemble each other, and a future change to
+      --hue-base moves both.
+
+      The mapping is by ROLE, read off how the classes are actually used:
+      zinc 300-50 are body text (114 call sites), 400-600 are captions (233),
+      700-950 are lines and grounds (39). Note that 600 is LESS prominent
+      than 500 here, which looks like a mistake and is not — the dark ramp
+      lifts 500/600 above 700 so caption text clears 4.5:1, and the flip has
+      to preserve that or the captions it was protecting go under.
+
+   2. The chromatic tints ARE computed, because there is no token for
+      "amber-300". Hue held, lightness picked by role, chroma taken as the
+      largest value that is actually inside sRGB at that lightness — found by
+      bisection, not by eye. The first attempt multiplied chroma to keep the
+      hues vivid, went out of gamut, and clipped: amber-300 came out #360000.
+      Every value below clears 4.9:1 on --surface-2, and the workings are in
+      the session scratchpad.
+
+   Steps 500 and 600 of the chromatic scales are deliberately NOT overridden.
+   They are fills — `bg-emerald-600 text-white` is a button — and a saturated
+   mid-tone reads correctly on either ground. Flipping them would change what
+   the app looks like rather than which theme it is in.
+
+   Duplicated across a media query and an attribute selector on purpose: the
+   same shape tokens.css uses for dark, and for the same reason — the middle
+   state is the ABSENCE of data-theme, so "system" needs the media query and
+   an explicit choice needs the attribute that beats it.
+   ──────────────────────────────────────────────────────────────────── */
+
+
+
+/* Explicit light. Same values, so the toggle beats a dark OS. */
+:root[data-theme="light"] {
+  --background: var(--surface-1);
+  --foreground: var(--ink);
+  --panel: var(--surface-2);
+  --panel-strong: var(--surface-3);
+  --hairline: var(--line-subtle);
+  --hairline-strong: var(--line);
+
+  --color-zinc-50: oklch(from var(--surface-1) calc(l - 0.92 * var(--contrast)) c h);
+  --color-zinc-100: oklch(from var(--surface-1) calc(l - 0.89 * var(--contrast)) c h);
+  --color-zinc-200: oklch(from var(--surface-1) calc(l - 0.86 * var(--contrast)) c h);
+  --color-zinc-300: oklch(from var(--surface-1) calc(l - 0.80 * var(--contrast)) c h);
+  --color-zinc-400: oklch(from var(--surface-1) calc(l - 0.70 * var(--contrast)) c h);
+  --color-zinc-500: oklch(from var(--surface-1) calc(l - 0.58 * var(--contrast)) c h);
+  --color-zinc-600: oklch(from var(--surface-1) calc(l - 0.55 * var(--contrast)) c h);
+  --color-zinc-700: var(--line);
+  --color-zinc-800: var(--surface-3);
+  --color-zinc-900: var(--surface-2);
+  --color-zinc-950: var(--surface-1);
+
+  --color-emerald-200: #3067b8;
+  --color-emerald-300: #2759a1;
+  --color-emerald-400: #1f4b8b;
+  --color-sky-200: #3a6aa7;
+  --color-sky-300: #2159a5;
+  --color-sky-400: #00489f;
+  --color-violet-200: #6e5ba1;
+  --color-violet-300: #6245a3;
+  --color-violet-400: #5b00bc;
+  --color-amber-200: #7f6600;
+  --color-amber-300: #705700;
+  --color-amber-400: #624900;
+  --color-rose-200: #ac3a5d;
+  --color-rose-300: #a90047;
+  --color-rose-400: #910036;
+  --color-teal-200: #915b09;
+  --color-teal-300: #804e00;
+  --color-teal-400: #6f4000;
+  --color-fuchsia-200: #9b4777;
+  --color-fuchsia-300: #a2006a;
+  --color-fuchsia-400: #8c0055;
+  --color-orange-200: #9c530e;
+  --color-orange-300: #8a4600;
+  --color-orange-400: #7b3600;
+  --color-cyan-200: #00758e;
+  --color-cyan-300: #00667b;
+  --color-cyan-400: #005669;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-app-sans);
+  --font-mono: var(--font-app-mono);
+  --font-display: var(--font-app-sans);
+}
+
+/* color-scheme and the html ground moved to tokens.css + styles/app.css,
+   which know about the theme toggle. This sheet keeps only the Ember
+   palette that un-rebuilt pages are drawn in. */
+html {
+  background: var(--background);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-app-sans), system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* ── Aurora background ──────────────────────────────────────────────
+   Compositor-safe rebuild (the screen-blanking fix, part 2):
+   - no filter: blur() — falloff is baked into the radial gradients
+   - no mix-blend-mode — the overlay blend forced whole-page
+     recomposition on scroll and corrupted the text layer in Chrome
+   - no negative z-index / canvas-propagation tricks — the aurora sits
+     at z-0 in its own contained stacking context; app content sits
+     above it at z-10 (see layout.tsx)                                 */
+
+.aurora {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+}
+.aurora::after {
+  /* film grain to kill banding — plain low opacity, no blend mode */
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
+  opacity: 0.055;
+}
+/* a.80: a faint technical dot grid, fading out toward the edges, and a
+   vignette. Both static - same compositor rules as the blobs. */
+.aurora::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(169, 216, 240, 0.13) 0.8px, transparent 1px);
+  background-size: 28px 28px;
+  -webkit-mask-image: radial-gradient(ellipse at 50% 40%, #000 20%, transparent 75%);
+  mask-image: radial-gradient(ellipse at 50% 40%, #000 20%, transparent 75%);
+  opacity: 0.5;
+}
+.aurora {
+  box-shadow: inset 0 0 220px rgba(0, 0, 0, 0.65);
+}
+.aurora-blob {
+  position: absolute;
+  border-radius: 9999px;
+}
+/* Blobs are STATIC. The infinite drift animations kept the fixed layer
+   perpetually invalidating under scroll — the last piece of the blanking
+   bug. Color stays; motion now lives in transient enter/hover animations. */
+.aurora-a {
+  width: 60vmax;
+  height: 60vmax;
+  left: -20vmax;
+  top: -22vmax;
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(255, 70, 20, 0.22),
+    rgba(255, 70, 20, 0.08) 38%,
+    transparent 68%
+  );
+}
+.aurora-b {
+  width: 54vmax;
+  height: 54vmax;
+  right: -20vmax;
+  top: 0;
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(120, 90, 70, 0.1),
+    rgba(120, 90, 70, 0.04) 38%,
+    transparent 68%
+  );
+}
+.aurora-c {
+  width: 58vmax;
+  height: 58vmax;
+  left: 16vmax;
+  bottom: -26vmax;
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(140, 100, 255, 0.07),
+    rgba(140, 100, 255, 0.03) 38%,
+    transparent 68%
+  );
+}
+
+/* ── Motion primitives ──────────────────────────────────────────── */
+
+.animate-in {
+  animation: enter 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.animate-in-slow {
+  animation: enter 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.pop-in {
+  animation: pop 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* council chat bubbles slide in from their speaker's side */
+.slide-in-l {
+  animation: slide-l 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.slide-in-r {
+  animation: slide-r 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes slide-l {
+  from { opacity: 0; transform: translateX(-14px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes slide-r {
+  from { opacity: 0; transform: translateX(14px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+.d1 { animation-delay: 0.05s; }
+.d2 { animation-delay: 0.1s; }
+.d3 { animation-delay: 0.16s; }
+.d4 { animation-delay: 0.22s; }
+
+/* gentle idle float for decorative orbs */
+.float-y {
+  animation: floaty 5.5s ease-in-out infinite;
+}
+@keyframes floaty {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+/* thinking dots */
+.dot-pulse span {
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin-right: 4px;
+  border-radius: 9999px;
+  background: var(--ember-accent);
+  animation: dotpulse 1.2s ease-in-out infinite;
+}
+.dot-pulse span:nth-child(2) { animation-delay: 0.15s; }
+.dot-pulse span:nth-child(3) { animation-delay: 0.3s; }
+@keyframes dotpulse {
+  0%, 100% { opacity: 0.25; transform: translateY(0); }
+  50% { opacity: 1; transform: translateY(-3px); }
+}
+
+/* breathing status orb */
+.breathe {
+  animation: breathe 3.2s ease-in-out infinite;
+}
+@keyframes breathe {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(169, 216, 240, 0.55); }
+  50% { box-shadow: 0 0 0 7px rgba(169, 216, 240, 0); }
+}
+
+/* shimmer for loading rows */
+.shimmer {
+  background-image: linear-gradient(
+    100deg,
+    rgba(169, 216, 240, 0.03) 40%,
+    rgba(169, 216, 240, 0.09) 50%,
+    rgba(169, 216, 240, 0.03) 60%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.6s linear infinite;
+}
+@keyframes shimmer {
+  to { background-position: -200% 0; }
+}
+
+/* gradient text for the wordmark / hero */
+.text-aurora {
+  background: linear-gradient(100deg, #bfe2f5 0%, #e9eff5 55%, #a9d8f0 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+}
+
+/* gradient hairline (page headers, dividers) — static, no repaint loop */
+.gradient-line {
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #a9d8f0, #bfe2f5 40%, rgba(169, 216, 240, 0.15));
+  opacity: 0.85;
+}
+
+/* ── Glass panels ───────────────────────────────────────────────────
+   Cards no longer use backdrop-filter (stacked blurs were the second
+   half of the iOS blanking bug). Solid translucency reads the same on
+   this background. Chrome (sidebar/topbar/drawer) keeps one blur each. */
+
+.glass {
+  background: var(--panel);
+  border: 1px solid var(--hairline);
+}
+.glass-hover {
+  transition: border-color 0.25s ease, transform 0.25s ease,
+    background 0.25s ease, box-shadow 0.25s ease;
+}
+.glass-hover:hover {
+  border-color: var(--hairline-strong);
+  background: var(--panel-strong);
+  transform: translateY(-2px);
+  box-shadow: 0 10px 36px -14px rgba(169, 216, 240, 0.18);
+}
+
+/* accent-edged card: 1px top border glow in the section's hue */
+.card-accent {
+  position: relative;
+  overflow: hidden;
+}
+.card-accent::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--card-hue, var(--hue-emerald)),
+    transparent
+  );
+  opacity: 0.55;
+}
+
+/* bar fill grow (memory stats) */
+.bar-grow {
+  transform-origin: left;
+  animation: bargrow 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes bargrow {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+/* ── Chrome ─────────────────────────────────────────────────────── */
+
+::selection {
+  background: rgba(169, 216, 240, 0.3);
+}
+
+/* a.80: the wordmark orb in shell.tsx carries its gradient as an arbitrary
+   Tailwind class; this wins over it so the mark matches the voice orb. */
+.breathe {
+  background: radial-gradient(circle at 32% 28%, #e9f5fb, #a9d8f0 42%, #17364a 100%) !important;
+}
+
+/* a.80: the icon rail. The desktop sidebar is 4.5rem of icons and grows
+   to its old 15rem on hover or keyboard focus. Labels fade in a beat after
+   the width so they never overflow a half-open rail. Mobile is untouched:
+   the drawer and tab bar do not use these classes. */
+@media (min-width: 1024px) {
+  .rail {
+    width: 4.5rem;
+    transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .rail:hover,
+  .rail:focus-within {
+    width: 15rem;
+  }
+  .rail .rail-label {
+    opacity: 0;
+    max-width: 0;
+    overflow: hidden;
+    transform: translateX(-4px);
+    transition: opacity 0.18s ease 0.06s, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1) 0.06s,
+      max-width 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    white-space: nowrap;
+  }
+  .rail:hover .rail-label,
+  .rail:focus-within .rail-label {
+    opacity: 1;
+    max-width: 12rem;
+    transform: translateX(0);
+  }
+  .rail .rail-dot {
+    opacity: 0;
+  }
+  .rail:hover .rail-dot,
+  .rail:focus-within .rail-dot {
+    opacity: 1;
+  }
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #212b36 transparent;
+}
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-thumb {
+  background: #212b36;
+  border-radius: 8px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* ── Mobile fit & finish (unlayered on purpose — wins over utilities) ──
+   1) 16px form text: anything smaller makes iOS Safari zoom the whole
+      page on focus, which is what made the app feel "off" on the phone.
+   2) --kb (set by Shell from visualViewport) lifts the app above the
+      iOS keyboard; the tab bar hides while typing so the composer sits
+      directly on the keyboard.                                        */
+@media (max-width: 1023px) {
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+  .app-main {
+    margin-bottom: var(--kb, 0px);
+  }
+  html.kb-open .app-main {
+    padding-bottom: 0;
+  }
+  html.kb-open .mobile-tabs {
+    display: none;
+  }
+}
+
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid rgba(169, 216, 240, 0.6);
+  outline-offset: 1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-in,
+  .animate-in-slow,
+  .pop-in,
+  .slide-in-l,
+  .slide-in-r,
+  .float-y,
+  .dot-pulse span,
+  .breathe,
+  .shimmer,
+  .gradient-line,
+  .bar-grow {
+    animation: none !important;
+  }
+  /* The voice orb's reduced-motion behaviour moved to styles/voice.css with
+     the rest of the voice chrome, ring-thickness fallback and all. */
+  * {
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* The voice orb, its level ring and the dock chrome used to live here.
+   They are styles/voice.css now, rebuilt on the token layer. */
+
+/* a.34 - a touch device has no hover, so a control revealed only by
+ * group-hover is invisible AND still tappable: on a phone the delete
+ * button could not be found on purpose and could be hit by accident.
+ * (hover: none) is the precise condition - not a width guess. The delete
+ * itself is still two-step, so a visible control is not a dangerous one. */
+@media (hover: none) {
+  .conv-del {
+    opacity: 1;
+  }
+}
+
+/* ────────────────────────────────────────────────────────────────────
+   The decorative layer, in light.
+
+   Everything above this point recolours through Tailwind variables. These
+   five do not: they are literal hexes and rgba() inside gradients and
+   shadows, written when there was only one ground to sit on. On a light page
+   each one fails in its own way rather than looking wrong in a consistent
+   one — the wordmark's middle stop is #f3eeea, so the middle of "A.T.L.A.S."
+   simply vanishes into the card.
+
+   Same guard shape as the palette: media query for the un-stamped "system"
+   state, attribute selector for an explicit choice.
+   ──────────────────────────────────────────────────────────────────── */
+
+
+
+:root[data-theme="light"] .text-aurora {
+  background-image: linear-gradient(100deg, #1f4b8b 0%, #2e2724 55%, #1864cb 100%);
+}
+:root[data-theme="light"] .gradient-line {
+  background-image: linear-gradient(90deg, #1864cb, #1f4b8b 40%, oklch(0% 0 0 / 0.12));
+}
+:root[data-theme="light"] .aurora::before {
+  background-image: radial-gradient(oklch(0% 0 0 / 0.1) 0.8px, transparent 1px);
+}
+:root[data-theme="light"] .aurora {
+  box-shadow: inset 0 0 220px oklch(0% 0 0 / 0.06);
+}
+:root[data-theme="light"] .shimmer {
+  background-image: linear-gradient(
+    100deg,
+    oklch(0% 0 0 / 0.03) 40%,
+    oklch(0% 0 0 / 0.09) 50%,
+    oklch(0% 0 0 / 0.03) 60%
+  );
+  background-size: 200% 100%;
+}

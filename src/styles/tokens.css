@@ -1,0 +1,280 @@
+/* ────────────────────────────────────────────────────────────────────
+   ATLAS — the token layer.
+
+   A token names a ROLE, not a colour and not a lightness. --surface-3 is
+   "the background of a UI element", in every theme, forever. Restyling means
+   changing the numbers in this file; it never means touching a component.
+
+   s07 — THE "HUB B" RESTYLE. Owner chose the dark, ice-accented look from
+   the Hub Demo B prototype and asked for ATLAS to become exactly that. Three
+   things changed here and nowhere else in the layer:
+
+   1. DARK IS THE DEFAULT, NOT THE OS'S CHOICE. The design is a dark design.
+      The dark block below is applied to every root that is not explicitly
+      stamped data-theme="light", so a fresh browser, a light OS and an
+      installed iPhone app all get the designed look. Light remains available
+      as an explicit choice (Settings → Appearance) and keeps its full
+      palette; the theme controls still work exactly as before. The OS-dark
+      media block further down is retained so the three-state contract
+      (light / dark / system) still reads correctly in the code and in the
+      contrast tests, which slice this file on that media query.
+
+   2. THE GROUND IS COOL, NOT WARM. --hue-base moves from 40 (bone) to 250
+      (a deep navy-black) in the dark theme, with a touch more chroma so the
+      greys read as chosen. Light keeps its warm base — nobody asked for a
+      cold light theme.
+
+   3. THE ACCENT IS PALE ICE, NOT SATURATED AZURE. In the dark theme --accent
+      is a light colour (L 86%) that reads as TEXT and as a thin line on the
+      near-black ground, and as a fill it takes dark text (--accent-contrast).
+      This is the opposite polarity from the old accent (a mid-blue fill with
+      white text), so the two contrast tokens swapped roles: --accent-ink is
+      the ice itself, --accent-contrast is the ink that sits on it.
+
+   TWO LESSONS FROM THIS APP'S OWN HISTORY REMAIN RULES, NOT ADVICE:
+   - No blur() or backdrop-filter anywhere. They blanked the screen on iOS
+     Safari. Depth here comes from layered shadows, which composite.
+   - Panels are opaque. --surface-* are all fully opaque on purpose.
+   ──────────────────────────────────────────────────────────────────── */
+
+:root {
+  /* ── Generators. Everything below is derived from these. ─────────── */
+  --hue-base: 40; /* warm, for the LIGHT theme only; the dark block overrides */
+  --chroma-base: 0.006;
+  --hue-accent: 258;
+  --chroma-accent: 0.16;
+  --contrast: 1;
+
+  /* ── Light palette (explicit choice only — see the dark block) ───── */
+  --surface-1: oklch(99% var(--chroma-base) var(--hue-base)); /* app background */
+  --surface-2: oklch(97.4% var(--chroma-base) var(--hue-base)); /* subtle background */
+  --surface-3: oklch(95% var(--chroma-base) var(--hue-base)); /* UI element */
+  --surface-4: oklch(92.4% var(--chroma-base) var(--hue-base)); /* hovered */
+  --surface-5: oklch(89.6% var(--chroma-base) var(--hue-base)); /* active / selected */
+
+  --line-subtle: oklch(from var(--surface-1) calc(l - 0.09 * var(--contrast)) c h);
+  --line: oklch(from var(--surface-1) calc(l - 0.15 * var(--contrast)) c h);
+  --line-strong: oklch(from var(--surface-1) calc(l - 0.33 * var(--contrast)) c h);
+
+  --ink-faint: oklch(from var(--surface-1) calc(l - 0.43 * var(--contrast)) c h);
+  --ink-muted: oklch(from var(--surface-1) calc(l - 0.56 * var(--contrast)) c h);
+  --ink: oklch(from var(--surface-1) calc(l - 0.86 * var(--contrast)) c h);
+
+  --accent: oklch(52% var(--chroma-accent) var(--hue-accent));
+  --accent-hover: oklch(46% var(--chroma-accent) var(--hue-accent));
+  --accent-ink: oklch(38% 0.14 var(--hue-accent));
+  --accent-wash: oklch(52% var(--chroma-accent) var(--hue-accent) / 0.1);
+  --accent-contrast: oklch(99% 0.01 var(--hue-accent));
+
+  /* ── Semantic status. Never the brand colour. ────────────────────── */
+  --ok: oklch(58% 0.13 150);
+  --ok-wash: oklch(58% 0.13 150 / 0.1);
+  --warn: oklch(70% 0.15 75);
+  --warn-wash: oklch(70% 0.15 75 / 0.12);
+  --danger: oklch(58% 0.2 25);
+  --danger-wash: oklch(58% 0.2 25 / 0.1);
+  --ok-ink: oklch(53% 0.12 150);
+  --warn-ink: oklch(54.5% 0.115 75);
+  --danger-ink: oklch(56% 0.17 25);
+  --info: var(--accent);
+  --info-wash: var(--accent-wash);
+
+  /* ── Shape ───────────────────────────────────────────────────────── */
+  --radius-sm: 8px; /* controls, chips, tooltips */
+  --radius-md: 14px; /* cards, tiles, menus, modals */
+  --radius-lg: 20px; /* full-bleed panels, sheets */
+
+  /* ── Depth: layered shadows over opaque surfaces, no blur ────────── */
+  --shadow-hairline: 0 0 0 1px oklch(from var(--surface-1) calc(l - 0.14) c h);
+  --shadow-sm: var(--shadow-hairline), 0 1px 2px oklch(0% 0 0 / 0.04);
+  --shadow-md: var(--shadow-hairline), 0 1px 1px oklch(0% 0 0 / 0.03),
+    0 4px 8px -4px oklch(0% 0 0 / 0.05), 0 16px 24px -8px oklch(0% 0 0 / 0.06);
+  --shadow-lg: var(--shadow-hairline), 0 1px 1px oklch(0% 0 0 / 0.03),
+    0 8px 16px -4px oklch(0% 0 0 / 0.06), 0 24px 32px -8px oklch(0% 0 0 / 0.08);
+
+  /* ── Type. Manrope carries the interface (light weights for display,
+        regular for body); Literata carries reading surfaces; JetBrains Mono
+        carries eyebrows, figures and anything copied exactly. ────────── */
+  --font-sans: "Manrope", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-serif: "Literata", ui-serif, Georgia, serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --tracking-sm: -0.01em; /* 14–20px */
+  --tracking-md: -0.02em; /* 24–32px */
+  --tracking-lg: -0.025em; /* 40px and up — the light display weight needs less pull */
+  --weight-body: 400;
+  --weight-reading: 400;
+  --weight-display: 300; /* the band headlines */
+
+  /* ── Motion ──────────────────────────────────────────────────────── */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+  --dur-press: 120ms;
+  --dur-hover: 100ms;
+  --dur-enter: 180ms;
+  --dur-exit: 140ms;
+  --dur-modal-in: 260ms;
+  --dur-modal-out: 200ms;
+  --dur-route: 320ms;
+  --stagger: 25ms;
+  --lift: 6px;
+  --slide: 16px;
+}
+
+/* ── Dark, when the OS asks for it. Kept for the three-state contract; the
+      unconditional block below makes dark the default regardless. ──────── */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --hue-base: 250;
+    --chroma-base: 0.012;
+  }
+}
+
+/* ── Dark: THE DEFAULT. Applies to every root not explicitly stamped light.
+      This is the Hub B look: navy-black ground, pale ice accent. ─────── */
+:root:not([data-theme="light"]) {
+  --hue-base: 250;
+  --chroma-base: 0.012;
+
+  --surface-1: oklch(14% var(--chroma-base) var(--hue-base)); /* the page */
+  --surface-2: oklch(16.5% var(--chroma-base) var(--hue-base)); /* chrome, tiles */
+  --surface-3: oklch(19.5% var(--chroma-base) var(--hue-base)); /* UI element */
+  --surface-4: oklch(23% var(--chroma-base) var(--hue-base)); /* hovered */
+  --surface-5: oklch(26.5% var(--chroma-base) var(--hue-base)); /* active / selected */
+
+  --line-subtle: oklch(from var(--surface-1) calc(l + 0.07 * var(--contrast)) c h);
+  --line: oklch(from var(--surface-1) calc(l + 0.12 * var(--contrast)) c h);
+  --line-strong: oklch(from var(--surface-1) calc(l + 0.36 * var(--contrast)) c h);
+
+  --ink-faint: oklch(from var(--surface-1) calc(l + min(0.70, 0.58 * var(--contrast))) c h);
+  --ink-muted: oklch(from var(--surface-1) calc(l + min(0.78, 0.66 * var(--contrast))) c h);
+  --ink: oklch(from var(--surface-1) calc(l + min(0.84, 0.80 * var(--contrast))) c h);
+
+  /* Pale ice. Reads as text and as a hairline; as a fill it takes dark ink. */
+  --accent: oklch(86% 0.06 220);
+  --accent-hover: oklch(90% 0.055 220);
+  --accent-ink: oklch(86% 0.06 220);
+  --accent-wash: oklch(86% 0.06 220 / 0.12);
+  --accent-contrast: oklch(16% 0.02 250);
+
+  --ok: oklch(78% 0.11 160);
+  --ok-wash: oklch(78% 0.11 160 / 0.12);
+  --warn: oklch(82% 0.11 85);
+  --warn-wash: oklch(82% 0.11 85 / 0.12);
+  --danger: oklch(72% 0.14 15);
+  --danger-wash: oklch(72% 0.14 15 / 0.12);
+  --ok-ink: oklch(78% 0.11 160);
+  --warn-ink: oklch(82% 0.11 85);
+  --danger-ink: oklch(72% 0.14 15);
+  --info: var(--accent);
+  --info-wash: var(--accent-wash);
+
+  --weight-body: 400;
+  --weight-reading: 450;
+
+  --shadow-hairline: 0 0 0 1px oklch(from var(--surface-1) calc(l + 0.09) c h);
+  --shadow-sm: var(--shadow-hairline), 0 1px 2px oklch(0% 0 0 / 0.3);
+  --shadow-md: var(--shadow-hairline), 0 2px 4px oklch(0% 0 0 / 0.28),
+    0 8px 16px -6px oklch(0% 0 0 / 0.36);
+  --shadow-lg: var(--shadow-hairline), 0 2px 4px oklch(0% 0 0 / 0.3),
+    0 12px 24px -6px oklch(0% 0 0 / 0.42), 0 32px 48px -12px oklch(0% 0 0 / 0.5);
+}
+
+/* ── Contrast is an input. One number walks every ink and line token away
+      from its background at once. ─────────────────────────────────────── */
+:root[data-contrast="high"] {
+  --contrast: 1.45;
+  --chroma-base: 0.003;
+}
+@media (prefers-contrast: more) {
+  :root:not([data-contrast="normal"]) {
+    --contrast: 1.35;
+  }
+}
+
+/* ── Reduce, do not remove. Travel goes to zero; fades survive. ─────── */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --lift: 0px;
+    --slide: 0px;
+    --stagger: 0ms;
+    --dur-modal-in: 120ms;
+    --dur-modal-out: 100ms;
+    --dur-route: 120ms;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: var(--dur-enter) !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: var(--dur-enter) !important;
+    scroll-behavior: auto !important;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: var(--dur-enter) !important;
+  }
+}
+
+/* ── Forced colours: structure carries state, not tint. ─────────────── */
+@media (forced-colors: active) {
+  :root {
+    --shadow-sm: none;
+    --shadow-md: none;
+    --shadow-lg: none;
+  }
+  .u-card,
+  .u-panel,
+  .u-chip {
+    border: 1px solid CanvasText;
+  }
+}
+
+html {
+  /* Dark is the designed default (see the dark block above), so native
+     controls, scrollbars and the overscroll gutter must be dark too unless
+     light is explicitly chosen — app.css flips this under data-theme. */
+  color-scheme: dark;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: var(--surface-1);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-weight: var(--weight-body);
+  font-optical-sizing: auto;
+  letter-spacing: var(--tracking-sm);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  font-variant-numeric: tabular-nums;
+}
+
+.prose {
+  font-family: var(--font-serif);
+  font-weight: var(--weight-reading);
+  font-variant-numeric: oldstyle-nums proportional-nums;
+  letter-spacing: 0;
+  line-height: 1.65;
+  max-width: 68ch;
+}
+
+/* ── The shared eyebrow: small uppercase mono. Used by the shell, the page
+      bands and the tile heads so every route labels things the same way. ── */
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  font-weight: 400;
+}
+
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 2px var(--surface-1),
+    0 0 0 4px var(--accent);
+  border-radius: var(--radius-sm);
+}

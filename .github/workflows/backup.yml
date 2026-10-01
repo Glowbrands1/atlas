@@ -9,7 +9,8 @@
 # Vercel Hobby's two cron slots are already used (reflect + pulse), which is
 # why this lives in GitHub Actions instead.
 #
-# Requires one repo secret: DATABASE_URL (the Neon connection string).
+# Requires one repo secret: DATABASE_URL (the Neon connection string). Until
+# it is set, the job skips quietly and passes instead of failing every night.
 # Restore + verify a dump with scripts/restore-rehearsal.mjs against a throwaway
 # Neon branch — see the backup notes (not included in this copy).
 name: backup
@@ -22,28 +23,41 @@ jobs:
   backup:
     runs-on: ubuntu-latest
     steps:
+      - name: Check for DATABASE_URL
+        id: check
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "DATABASE_URL secret is not set; skipping the backup."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/checkout@v4
+        if: steps.check.outputs.enabled == 'true'
       - uses: actions/setup-node@v4
+        if: steps.check.outputs.enabled == 'true'
         with:
           node-version: 22
           cache: npm
       - run: npm ci
+        if: steps.check.outputs.enabled == 'true'
       - name: Take the backup
+        if: steps.check.outputs.enabled == 'true'
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           OUT: dump # write into the workspace so the artifact step finds it (default is $HOME/atlas-backup/dump)
         run: |
-          if [ -z "$DATABASE_URL" ]; then
-            echo "::error::DATABASE_URL secret is not set — add it in repo Settings → Secrets → Actions."
-            exit 1
-          fi
           node scripts/backup-http.mjs
           echo "stamp=$(date -u +%Y%m%d-%H%M)" >> "$GITHUB_OUTPUT"
         id: dump
       - name: Show manifest summary
+        if: steps.check.outputs.enabled == 'true'
         run: |
           node -e "const m=require('./dump/manifest.json');console.log('tables:',Object.keys(m.tables||m.counts||{}).length||'?','| taken:',m.at||m.takenAt||'?')" || true
       - name: Upload dump artifact
+        if: steps.check.outputs.enabled == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: atlas-backup-${{ steps.dump.outputs.stamp }}

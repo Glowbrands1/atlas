@@ -57,3 +57,4 @@ apply-migration.mjs
 # The Owner's own answers. Ingested into the database; never into git.
 # The blank form ships as QUESTIONNAIRE.template.md.
 /QUESTIONNAIRE.md
+.neon

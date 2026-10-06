@@ -22,6 +22,8 @@ import {
   type RtHooks,
 } from "@/lib/realtime";
 import { elActive, elEnabled, elInterrupt, engineNow, startAgents, stopAgents } from "@/lib/agents";
+import { isHangUpPhrase } from "@/lib/hangup";
+import { isWakePhrase } from "@/lib/wake";
 import { APP_VERSION } from "@/lib/version";
 
 type CallState = "idle" | "connecting" | "live";
@@ -29,7 +31,6 @@ type Turn = { role: "user" | "assistant"; text: string };
 
 const WAKE_KEY = "atlas-voice-wake";
 const EFFECTS_KEY = "atlas-voice-effects";
-const WAKE_RE = /\b(?:hey|hi|ok|okay)[\s,]+atlas\b|^\s*atlas\b/i;
 
 export default function VoicePage() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -49,6 +50,8 @@ export default function VoicePage() {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [wake, setWake] = useState(false);
   const [wakeSupported, setWakeSupported] = useState(true);
+  const [wakeHeard, setWakeHeard] = useState("");
+  const [wakeNote, setWakeNote] = useState("");
   const [effects, setEffects] = useState(true);
   const [error, setError] = useState("");
   const lastLoudRef = useRef(0);
@@ -178,8 +181,10 @@ export default function VoicePage() {
     const Ctor = w.SpeechRecognition || w.webkitSpeechRecognition;
     if (!Ctor) {
       setWakeSupported(false);
+      vlog("wake-unsupported");
       return;
     }
+    vlog("wake-on");
     let stopped = false;
     const rec = new Ctor();
     rec.continuous = true;
@@ -187,7 +192,10 @@ export default function VoicePage() {
     rec.lang = "en-US";
     rec.onresult = (e) => {
       for (let i = e.resultIndex; i < e.results.length; i++) {
-        if (WAKE_RE.test(e.results[i][0].transcript)) {
+        const heard = e.results[i][0].transcript;
+        setWakeHeard(heard.trim().slice(-60)); // on screen only; ambient speech is never logged
+        if (isWakePhrase(heard)) {
+          vlog("wake-match");
           stopped = true;
           try {
             rec.stop();
@@ -201,9 +209,17 @@ export default function VoicePage() {
       if (!stopped) setTimeout(() => { try { rec.start(); } catch {} }, 400); // Chrome ends sessions on silence
     };
     rec.onerror = (e) => {
+      if (e.error === "no-speech" || e.error === "aborted") return; // normal churn
+      vlog("wake-error", e.error);
       if (e.error === "not-allowed" || e.error === "service-not-allowed") {
         stopped = true;
-        setWakeSupported(false);
+        setWakeNote("The wake word is blocked. Allow the microphone for this site in your browser, then switch the wake word off and on.");
+      } else if (e.error === "network") {
+        setWakeNote("Your browser’s speech service can’t be reached, so Hey ATLAS can’t hear you here. Use Chrome or Edge with internet, or press Start talking.");
+      } else if (e.error === "audio-capture") {
+        setWakeNote("No microphone was found for the wake word.");
+      } else {
+        setWakeNote("The wake word hit a browser error: " + e.error + ". Press Start talking instead.");
       }
     };
     try {
@@ -216,7 +232,19 @@ export default function VoicePage() {
         rec.stop();
       } catch {}
     };
-  }, [wake, call, start]);
+  }, [wake, call, start, vlog]);
+
+  // "That’s all, hang up" ends the call. Both engines log every user turn through
+  // voiceTurn(), so one listener covers rt and el. hangup.ts is strict, so ordinary
+  // sentences containing those words never drop a call.
+  useEffect(() => {
+    if (call === "idle") return;
+    return onVoiceTurn((role, text) => {
+      if (role !== "user" || !isHangUpPhrase(text)) return;
+      vlog("voice-hangup-phrase");
+      end();
+    });
+  }, [call, end, vlog]);
 
   const toggleWake = () => {
     const next = !wake;
@@ -323,11 +351,13 @@ export default function VoicePage() {
             </button>
           </div>
           <p className={styles.privacy}>
-            {wake && wakeSupported
-              ? "The wake word uses your browser's speech recognition while this tab is open. Esc ends a call."
+            {wake && wakeNote
+              ? wakeNote
+              : wake && wakeSupported
+                ? `Listening for “Hey ATLAS”. ${wakeHeard ? `Heard: “${wakeHeard}”. ` : "Heard nothing yet. "}Esc ends a call, or say “that’s all, hang up”.`
               : !wakeSupported
                 ? "The wake word needs Chrome or Edge. Calls work everywhere."
-                : "Your voice goes to the selected engine only during a call. Esc ends a call."}
+                : "Your voice goes to the selected engine only during a call. Esc ends a call, or say “that’s all, hang up”."}
           </p>
         </section>
       </main>

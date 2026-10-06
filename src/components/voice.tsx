@@ -13,6 +13,7 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { cn, sendJSON } from "@/components/ui";
 import {
+  onVoiceTurn,
   prefetchRealtimeToken,
   rtActive,
   rtEnabled,
@@ -40,6 +41,7 @@ import {
   startAgents,
   stopAgents,
 } from "@/lib/agents";
+import { isHangUpPhrase } from "@/lib/hangup";
 import { pageLabelFor } from "@/lib/nav";
 import { APP_VERSION, VOICE_BUILD } from "@/lib/version";
 import { elMinutes } from "@/lib/voicecost";
@@ -1326,6 +1328,25 @@ export default function VoiceDock() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [voiceMode, paused, togglePause, setVoice]);
+
+  // The spoken way out: saying "that's all, hang up" ends the call. Both engines
+  // log every user turn through voiceTurn(), so one listener covers rt and el.
+  // hangup.ts is strict (the whole utterance must be the command), so ordinary
+  // sentences that happen to contain those words never drop a call.
+  // setVoice is rebuilt every render, so the listener reads it through a ref and
+  // subscribes once per call instead of once per render.
+  const hangUpRef = useRef(setVoice);
+  useEffect(() => {
+    hangUpRef.current = setVoice;
+  });
+  useEffect(() => {
+    if (!voiceMode) return;
+    return onVoiceTurn((role, text) => {
+      if (role !== "user" || !isHangUpPhrase(text)) return;
+      vlog("voice-hangup-phrase");
+      hangUpRef.current(false);
+    });
+  }, [voiceMode]);
 
   // a.86: one pure function decides the wording (voicestatus.ts, tested).
   const statusText = pillText({

@@ -193,6 +193,7 @@ export default function VoicePage() {
     rec.onresult = (e) => {
       for (let i = e.resultIndex; i < e.results.length; i++) {
         const heard = e.results[i][0].transcript;
+        setWakeNote(""); // hearing again, so an earlier "cannot reach the speech service" no longer applies
         setWakeHeard(heard.trim().slice(-60)); // on screen only; ambient speech is never logged
         if (isWakePhrase(heard)) {
           vlog("wake-match");
@@ -239,11 +240,17 @@ export default function VoicePage() {
   // sentences containing those words never drop a call.
   useEffect(() => {
     if (call === "idle") return;
-    return onVoiceTurn((role, text) => {
-      if (role !== "user" || !isHangUpPhrase(text)) return;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const off = onVoiceTurn((role, text) => {
+      if (role !== "user" || timer || !isHangUpPhrase(text)) return;
       vlog("voice-hangup-phrase");
-      end();
+      // Let ATLAS's short goodbye be heard before the line closes.
+      timer = setTimeout(() => end(), 1600);
     });
+    return () => {
+      off();
+      if (timer) clearTimeout(timer);
+    };
   }, [call, end, vlog]);
 
   const toggleWake = () => {
@@ -354,10 +361,10 @@ export default function VoicePage() {
             {wake && wakeNote
               ? wakeNote
               : wake && wakeSupported
-                ? `Listening for “Hey ATLAS”. ${wakeHeard ? `Heard: “${wakeHeard}”. ` : "Heard nothing yet. "}Esc ends a call, or say “that’s all, hang up”.`
+                ? `Listening for “Hey ATLAS”. ${wakeHeard ? `Heard: “${wakeHeard}”. ` : "Heard nothing yet. "}Esc ends a call, or say “hang up”.`
               : !wakeSupported
                 ? "The wake word needs Chrome or Edge. Calls work everywhere."
-                : "Your voice goes to the selected engine only during a call. Esc ends a call, or say “that’s all, hang up”."}
+                : "Your voice goes to the selected engine only during a call. Esc ends a call, or say “hang up”."}
           </p>
         </section>
       </main>

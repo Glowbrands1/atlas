@@ -24,24 +24,48 @@ function normalise(s: string): string {
     .trim();
 }
 
-const LEAD = new Set(["ok", "okay", "alright", "right", "so", "well", "atlas", "hey"]);
+const LEAD = new Set([
+  "ok", "okay", "alright", "right", "so", "well", "atlas", "hey", "thanks", "thank", "you",
+]);
 const TRAIL = new Set(["atlas", "please", "now", "thanks", "thank", "you", "cheers"]);
 
-/** True when the whole utterance is "that's all, hang up" (plus a polite word or two). */
+/**
+ * The commands themselves, as normalised word runs. Each must be the whole
+ * utterance apart from a polite lead-in or sign-off. The original
+ * "that's all, hang up" is here, plus the shorter things people actually say:
+ * on 2026-10-06 the Owner said "Hang up." and ATLAS answered "Goodbye" but the
+ * line stayed open, because only the long phrase was recognised.
+ */
+const CORES: string[][] = [
+  ["thats", "all", "hangup"],
+  ["thats", "all", "goodbye"],
+  ["thats", "all", "bye"],
+  ["hangup"],
+  ["end", "call"],
+  ["end", "the", "call"],
+  ["end", "conversation"],
+  ["goodbye"],
+  ["good", "bye"],
+  ["bye"],
+  ["bye", "bye"],
+];
+
+/** True when the whole utterance is a hang-up command (plus a polite word or two). */
 export function isHangUpPhrase(text: string): boolean {
   const words = normalise(text).split(" ").filter(Boolean);
-  const core = ["thats", "all", "hangup"];
-  // find the core run, then require everything around it to be filler
-  for (let i = 0; i + core.length <= words.length; i++) {
-    if (core.every((w, k) => words[i + k] === w)) {
+  for (const core of CORES) {
+    // find the core run, then require everything around it to be filler
+    for (let i = 0; i + core.length <= words.length; i++) {
+      if (!core.every((w, k) => words[i + k] === w)) continue;
       const before = words.slice(0, i);
       const after = words.slice(i + core.length);
-      return (
+      if (
         before.length <= 2 &&
         after.length <= 2 &&
         before.every((w) => LEAD.has(w)) &&
         after.every((w) => TRAIL.has(w))
-      );
+      )
+        return true;
     }
   }
   return false;

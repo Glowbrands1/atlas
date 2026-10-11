@@ -31,6 +31,7 @@ interface Turn {
   role: string; // advisor | synthesis
   content: string;
   ok: boolean;
+  round?: number | null;
 }
 interface Session {
   id: number;
@@ -90,6 +91,13 @@ const SPEAKERS: Record<
     grad: "from-blue-200 via-blue-400 to-indigo-700",
     text: "text-blue-300",
     ring: "border-blue-500/30",
+  },
+  groq: {
+    name: "Groq",
+    sub: "Groq · advisor",
+    grad: "from-rose-200 via-rose-400 to-rose-700",
+    text: "text-rose-300",
+    ring: "border-rose-500/30",
   },
   deepseek: {
     name: "DeepSeek",
@@ -185,7 +193,7 @@ function TurnBubble({ turn, index }: { turn: Turn; index: number }) {
           <span className="ml-2 font-normal text-zinc-600">{m.sub}</span>
         </p>
         <div className="mt-1 text-[13px] leading-relaxed text-zinc-300">
-          {turn.ok ? (
+          {turn.ok && turn.content !== "(no answer)" ? (
             <Markdown text={turn.content} />
           ) : (
             <p className="text-zinc-500">
@@ -202,10 +210,34 @@ function TurnBubble({ turn, index }: { turn: Turn; index: number }) {
   );
 }
 
-function SessionView({ session, open }: { session: Session; open: boolean }) {
+/**
+ * A session the server is still working on: no synthesis yet, and started inside
+ * the five-minute function limit. A deliberation takes about a hundred seconds
+ * (three rounds, the synthesis, the Devil's Advocate), and the page used to show
+ * it only once the request that started it returned - so a reload mid-debate
+ * left a half-finished record and nothing saying more was coming.
+ */
+const LIVE_WINDOW_MS = 6 * 60 * 1000;
+function isLiveSession(s: Session): boolean {
+  return (
+    !s.turns.some((t) => t.role === "synthesis") &&
+    Date.now() - new Date(s.createdAt).getTime() < LIVE_WINDOW_MS
+  );
+}
+
+function SessionView({
+  session,
+  open,
+  live = false,
+}: {
+  session: Session;
+  open: boolean;
+  live?: boolean;
+}) {
   const [expanded, setExpanded] = useState(open);
   const advisors = session.turns.filter((t) => t.role === "advisor");
   const synthesis = session.turns.filter((t) => t.role === "synthesis");
+  const round = advisors.reduce((m, t) => Math.max(m, t.round ?? 0), 0);
   return (
     <Card className="card-accent overflow-hidden" >
       <button
@@ -220,6 +252,16 @@ function SessionView({ session, open }: { session: Session; open: boolean }) {
             {session.mode === "council" ? "full council" : "internal seats"} ·{" "}
             {advisors.length} voices · {timeAgo(session.createdAt)}
           </p>
+          {live && (
+            <p className="mt-1.5 flex items-center gap-2 text-[11px] text-fuchsia-300">
+              <span className="dot-pulse">
+                <span />
+                <span />
+                <span />
+              </span>
+              Still deliberating, round {round || 1}. This updates by itself, so you can leave and come back.
+            </p>
+          )}
         </div>
         <div className="flex shrink-0 -space-x-1.5 pt-0.5">
           {advisors.slice(0, 4).map((t) => (
@@ -282,12 +324,14 @@ export default function LearningPage() {
   const [learning, setLearning] = useState<LearningData | null>(null);
   const [question, setQuestion] = useState("");
   const [asking, setAsking] = useState(false);
+  const [liveIds, setLiveIds] = useState<number[]>([]);
 
   const load = useCallback(() => {
     getJSON<{ sessions: Session[]; providers?: { id: string; available: boolean }[] }>("/api/council")
       .then((d) => {
         setSessions(d.sessions);
         setProviders(d.providers ?? []);
+        setLiveIds(d.sessions.filter(isLiveSession).map((s) => s.id));
       })
       .catch(() => setSessions([]));
     getJSON<LearningData>("/api/learning")
@@ -296,6 +340,14 @@ export default function LearningPage() {
   }, []);
 
   useEffect(load, [load]);
+
+  // While a deliberation is running - started here or before a reload - refresh
+  // every few seconds so the debate fills in and the synthesis lands by itself.
+  useEffect(() => {
+    if (liveIds.length === 0 && !asking) return;
+    const id = setInterval(load, 5000);
+    return () => clearInterval(id);
+  }, [liveIds, asking, load]);
 
   async function convene() {
     const q = question.trim();
@@ -312,7 +364,8 @@ export default function LearningPage() {
     }
   }
 
-  const outsideLive = providers.some((p) => isCouncilSeat(p.id) && p.available);
+  const outsideCount = providers.filter((p) => isCouncilSeat(p.id) && p.available).length;
+  const outsideLive = outsideCount > 0;
 
   return (
     <div className="h-full overflow-y-auto">
@@ -332,8 +385,8 @@ export default function LearningPage() {
               </div>
               <span className="text-[11px] text-zinc-600">
                 {outsideLive
-                  ? "outside advisors live"
-                  : "internal seats — GPT & Grok join when keys are added"}
+                  ? `${outsideCount} outside advisor${outsideCount === 1 ? "" : "s"} live`
+                  : "internal seats only — outside advisors join when keys are added"}
               </span>
             </div>
 
@@ -375,7 +428,7 @@ export default function LearningPage() {
               ) : (
                 sessions.map((s, i) => (
                   <div key={s.id} className={cn("animate-in", i === 1 && "d2", i >= 2 && "d3")}>
-                    <SessionView session={s} open={i === 0} />
+                    <SessionView session={s} open={i === 0} live={liveIds.includes(s.id)} />
                   </div>
                 ))
               )}

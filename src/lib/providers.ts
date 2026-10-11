@@ -325,32 +325,49 @@ class OpenAICompatProvider implements Provider {
   }
 
   async chat(system: string, turns: ChatTurn[], opts?: ChatOpts): Promise<ProviderReply> {
-    const res = await fetch(`${this.baseUrl}/chat/completions`, {
-      method: "POST",
-      signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${process.env[this.keyEnv]}`,
-      },
-      body: JSON.stringify({
-        model: this.model,
-        // OpenAI renamed the cap; most compatible APIs (xAI, DeepSeek,
-        // Mistral) still take max_tokens — and Mistral rejects unknown keys.
-        ...(this.id === "openai"
-          ? { max_completion_tokens: opts?.maxTokens ?? 2048 }
-          : { max_tokens: opts?.maxTokens ?? 2048 }),
-        messages: [
-          { role: "system", content: plainSystem(system) },
-          ...turns.map((t) => ({ role: t.role, content: t.content })),
-        ],
-      }),
-    });
+    const want = opts?.maxTokens ?? 2048;
+    const isOpenAi = this.id === "openai";
+    const send = (extra: Record<string, unknown>, cap: number) =>
+      fetch(`${this.baseUrl}/chat/completions`, {
+        method: "POST",
+        signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${process.env[this.keyEnv]}`,
+        },
+        body: JSON.stringify({
+          model: this.model,
+          // OpenAI renamed the cap; most compatible APIs (xAI, DeepSeek,
+          // Mistral) still take max_tokens — and Mistral rejects unknown keys.
+          ...(isOpenAi ? { max_completion_tokens: cap } : { max_tokens: cap }),
+          ...extra,
+          messages: [
+            { role: "system", content: plainSystem(system) },
+            ...turns.map((t) => ({ role: t.role, content: t.content })),
+          ],
+        }),
+      });
+    // OpenAI's current models are REASONING models: hidden thinking is paid out
+    // of the SAME cap as the reply. On 2026-10-11 the council's 1,024-token
+    // round-one budget was spent entirely on thought and the call came back
+    // 200 with finish_reason "length" and an empty string, which the council
+    // recorded as a seat that "answered" with nothing. Same trap the Gemini
+    // adapter below documents. So: ask for no hidden reasoning first; if the
+    // model rejects that setting, retry plainly with room to think AND answer.
+    let res = await send(isOpenAi ? { reasoning_effort: "none" } : {}, want);
+    if (isOpenAi && res.status === 400) res = await send({}, Math.max(want, 4096));
     if (!res.ok) {
       const body = await res.text();
       throw new Error(`${this.id} API ${res.status}: ${body.slice(0, 300)}`);
     }
     const data = await res.json();
     const content: string = data.choices?.[0]?.message?.content ?? "";
+    // Never return an empty string silently: an honest failure beats a quiet seat.
+    if (isOpenAi && !content.trim())
+      throw new Error(
+        `openai returned no text (finish_reason ${data.choices?.[0]?.finish_reason ?? "?"}); ` +
+          "the token budget was likely spent on reasoning"
+      );
     return { content, provider: this.id, model: this.model };
   }
 }
